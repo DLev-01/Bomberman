@@ -58,6 +58,8 @@ library
     -- Import common warning flags.
     import:           warnings
 
+    default-extensions: DeriveGeneric
+
     -- Modules exported by the library.
     exposed-modules:  MyLib
 
@@ -68,7 +70,7 @@ library
     -- other-extensions:
 
     -- Other library packages from which modules are imported.
-    build-depends:    base ^>=4.21.0.0
+    build-depends:    base ^>=4.21.0.0, aeson, text, bytestring, miso
 
     -- Directories containing source files.
     hs-source-dirs:   src
@@ -79,6 +81,8 @@ library
 executable server
     -- Import common warning flags.
     import:           warnings
+
+    default-extensions: DeriveGeneric
 
     -- .hs or .lhs file containing the Main module.
     main-is:          Main.hs
@@ -92,7 +96,18 @@ executable server
     -- Other library packages from which modules are imported.
     build-depends:
         base ^>=4.21.0.0,
-        server
+        server,
+        miso,
+        ghcjs-dom,
+        jsaddle,
+        jsaddle-warp,
+        websockets, 
+        network, 
+        aeson, 
+        text, 
+        stm, 
+        containers,
+        bytestring
 
     -- Directories containing source files.
     hs-source-dirs:   app

@@ -1,7 +1,8 @@
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE NamedFieldPuns #-}
 {-# LANGUAGE OverloadedRecordDot #-}
-  {-# LANGUAGE NoFieldSelectors #-}
+{-# LANGUAGE NoFieldSelectors #-}
+{-# LANGUAGE DeriveGeneric #-}
 
 module MyLib (
   Direction(..),
@@ -9,51 +10,56 @@ module MyLib (
   Grid(..),
   GridObject(..),
   BombermanGame(..),
+  Vec2(..),
+  Bomb(..),
   makeBombermanGame,
   movePlayer
 ) where
 
+import GHC.Generics (Generic)
+import Data.Aeson (ToJSON, FromJSON)
+
 type Cell = (Int, Int)
 
 data Vec2 = Vec2 { x :: !Int, y :: !Int }
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic)
 
 data Direction
   = North
   | West
   | East
   | South
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic)
 
 data Grid = Grid {
   rows :: Int,
   cols :: Int,
   objs :: [[GridObject]]
-} deriving (Show, Eq)
+} deriving (Show, Eq, Generic)
 
 data GridObject
   = HardBlock
   | SoftBlock
   | Floor
   | BombedFloor
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic)
 
 data Bomb = Bomb {
   cell :: Cell,
   exploded :: Bool  
-} deriving (Show, Eq)
+} deriving (Show, Eq, Generic)
 
 data Bomberman = Bomberman {
   position :: Vec2,   -- anchored top-left of collision box
   bomb :: Maybe Bomb
-} deriving (Show, Eq)
+} deriving (Show, Eq, Generic)
 
 data BombermanGame = BombermanGame {
   isGameDone :: Bool,
   cellSize :: Int,
   grid :: Grid,
   player :: Bomberman
-} deriving (Show, Eq)
+} deriving (Show, Eq, Generic)
 
 makeBombermanGame :: BombermanGame
 makeBombermanGame = BombermanGame {
@@ -112,3 +118,24 @@ movePlayer game dir = game { player = game.player { position = newPos' } }
         Floor -> newPos
         _ -> oldPos
       _ -> oldPos    
+
+instance ToJSON Direction
+instance FromJSON Direction
+
+instance ToJSON GridObject
+instance FromJSON GridObject
+
+instance ToJSON Grid
+instance FromJSON Grid
+
+instance ToJSON Bomb
+instance FromJSON Bomb
+
+instance ToJSON Vec2
+instance FromJSON Vec2
+
+instance ToJSON Bomberman
+instance FromJSON Bomberman
+
+instance ToJSON BombermanGame
+instance FromJSON BombermanGame
