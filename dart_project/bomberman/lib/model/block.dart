@@ -1,9 +1,20 @@
-
-abstract interface class Block{
+abstract interface class Block {
   void explode();
 }
 
-class HardBlock implements Block{
+class FloorBlock implements Block {
+  late final int row;
+  late final int col;
+
+  FloorBlock(this.row, this.col);
+
+  @override
+  void explode() {
+    return;
+  }
+}
+
+class HardBlock implements Block {
   late final int row;
   late final int col;
 
