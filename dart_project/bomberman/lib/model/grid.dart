@@ -1,6 +1,7 @@
 import "dart:math";
 import "./block.dart";
 import "../common.dart";
+import './bomb.dart';
 
 class Grid {
   late List<List<Block>> blocks;
