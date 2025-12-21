@@ -4,11 +4,11 @@ import 'package:bomberman/model/bomb.dart';
 import './grid.dart';
 import "../common.dart";
 
-abstract class Player {
+class Player {
   late double x;
   late double y;
-  double vx = 0.5;
-  double vy = 0.5;
+  double vx = 16;
+  double vy = 16;
   bool alive = true;
 
   Player(this.x, this.y);
@@ -27,26 +27,26 @@ abstract class Player {
     return alive && (g.blocks[r][c] is FloorBlock);
   }
 
-  void moveDown(Grid g) {
-    if (canMove(x, y + vy, g)) {
+  void moveRight(Grid g, Grid bg) {
+    if (canMove(x, y + vy, g) && canMove(x, y + vy, bg)) {
       y += vy;
     }
   }
 
-  void moveUp(Grid g) {
-    if (canMove(x, y - vy, g)) {
+  void moveLeft(Grid g, Grid bg) {
+    if (canMove(x, y - vy, g) && canMove(x, y - vy, bg)) {
       y -= vy;
     }
   }
 
-  void moveLeft(Grid g) {
-    if (canMove(x - vx, y, g)) {
+  void moveUp(Grid g, Grid bg) {
+    if (canMove(x - vx, y, g) && canMove(x - vx, y, bg)) {
       x -= vx;
     }
   }
 
-  void moveRight(Grid g) {
-    if (canMove(x + vx, y, g)) {
+  void moveDown(Grid g, Grid bg) {
+    if (canMove(x + vx, y, g) && canMove(x + vx, y, bg)) {
       x += vx;
     }
   }
@@ -54,7 +54,6 @@ abstract class Player {
   void placeBomb(Grid bg, Grid g) {
     List<int> pos = convertToGrid(x, y);
     int r = pos[0], c = pos[1];
-    g.blocks[r][c] = SoftBlock(r, c);
     bg.blocks[r][c] = Bomb(r, c);
   }
 }

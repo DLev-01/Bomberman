@@ -1,6 +1,9 @@
-import './grid.dart';
-import './player.dart';
-import './bomb.dart';
+import 'package:bomberman/common.dart';
+import 'package:bomberman/model/block.dart';
+
+import 'grid.dart';
+import 'player.dart';
+import 'bomb.dart';
 
 class BomberModel {
   late Grid wallGrid;
@@ -17,13 +20,19 @@ class BomberModel {
     if (gameOver) return;
 
     gameTimer++;
-
-    for (Bomb bomb in bombs) {
-      bomb.timeDetonation -= 1;
-      if (bomb.timeDetonation == 0) {
-        bomb.explode(wallGrid, bombGrid);
+    for (int i = 0; i < gridRows; i++) {
+      for (int j = 0; j < gridCols; j++) {
+        var bomb = bombGrid.blocks[i][j];
+        print("${i}, ${j}");
+        if (bomb is Bomb) {
+          bomb.timeDetonation -= 1;
+          print(bomb.timeDetonation);
+          if (bomb.timeDetonation <= 0) {
+            bomb.explode(wallGrid, bombGrid);
+            bombGrid.blocks[i][j] = FloorBlock(i, j);
+          }
+        }
       }
     }
-    bombs.removeWhere((bomb) => bomb.timeDetonation == 0);
   }
 }
