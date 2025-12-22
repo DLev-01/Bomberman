@@ -34,7 +34,10 @@ class Player {
       int r = pos[0];
       int c = pos[1];
       Block curBlock = g.blocks[r][c];
-      if (curBlock is! FloorBlock && curBlock is! Explosion) return false;
+      if (curBlock is Explosion) {
+        die();
+      }
+      if (curBlock is! FloorBlock) return false;
     }
     return true;
   }
