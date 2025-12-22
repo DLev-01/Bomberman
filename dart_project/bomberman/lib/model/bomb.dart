@@ -1,11 +1,12 @@
-import 'block.dart';
-import 'grid.dart';
-import '../common.dart';
+import 'package:bomberman/common.dart';
+import 'package:bomberman/model/block.dart';
+
+import './grid.dart';
 
 class Bomb implements Block {
   final int row;
   final int col;
-  int timeDetonation = 3;
+  int timeDetonation = 2;
 
   Bomb(this.row, this.col);
 
@@ -19,7 +20,7 @@ class Bomb implements Block {
   }
 
   void _explodeCell(int r, int c, Grid wallGrid, Grid bombGrid) {
-    if (r < 0 || c < 0 || r >= gridRows || c >= gridCols) return;
+    // if (r < 0 || c < 0 || r >= gridRows || c >= gridCols) return;
 
     if (wallGrid.blocks[r][c] is HardBlock) return;
 
@@ -29,18 +30,17 @@ class Bomb implements Block {
 
     final b = bombGrid.blocks[r][c];
     if (b is Bomb) {
-      b.timeDetonation = 0; // chain explosion
+      b.timeDetonation = 0;
     }
 
     bombGrid.blocks[r][c] = Explosion(r, c);
   }
 }
 
-
 class Explosion implements Block {
   late final int row;
   late final int col;
-  int timeLeft = 1;
+  int timeLeft = 2;
 
   Explosion(this.row, this.col);
 }

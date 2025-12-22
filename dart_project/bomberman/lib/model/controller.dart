@@ -10,6 +10,7 @@ abstract interface class ViewObserver {
   void onPlace();
   void start();
   void onMove(String direction);
+  void update();
 }
 
 class BomberController implements ViewObserver {
@@ -48,6 +49,12 @@ class BomberController implements ViewObserver {
 
     model.player.placeBomb(model.bombGrid);
     model.bombActive = true;
+    view.state.refresh();
+  }
+
+  @override
+  void update(){
+    model.update();
     view.state.refresh();
   }
 

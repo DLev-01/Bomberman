@@ -24,6 +24,8 @@ class BomberModel {
       return;
     }
 
+    final List<Bomb> bombsToExplode = [];
+
     for (int r = 0; r < gridRows; r++) {
       for (int c = 0; c < gridCols; c++) {
         final block = bombGrid.blocks[r][c];
@@ -31,11 +33,21 @@ class BomberModel {
         if (block is Bomb) {
           block.timeDetonation--;
           if (block.timeDetonation <= 0) {
-            block.explode(wallGrid, bombGrid);
-            bombActive = false;
+            bombsToExplode.add(block);
           }
-        } 
-        else if (block is Explosion) {
+        }
+      }
+    }
+
+    for (final bomb in bombsToExplode) {
+      bomb.explode(wallGrid, bombGrid);
+      bombActive = false;
+    }
+
+    for (int r = 0; r < gridRows; r++) {
+      for (int c = 0; c < gridCols; c++) {
+        final block = bombGrid.blocks[r][c];
+        if (block is Explosion) {
           block.timeLeft--;
           if (block.timeLeft <= 0) {
             bombGrid.blocks[r][c] = FloorBlock(r, c);

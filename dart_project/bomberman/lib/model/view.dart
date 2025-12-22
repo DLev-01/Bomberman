@@ -34,7 +34,7 @@ class _BomberAppState extends State<BomberApp> {
 
     /// 1-second game loop
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      widget.observer.start(); // safe no-op after start
+      widget.observer.update(); // safe no-op after start
       widget.state.refresh();
     });
   }

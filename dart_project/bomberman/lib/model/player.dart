@@ -7,8 +7,8 @@ import "../common.dart";
 class Player {
   late double x;
   late double y;
-  double vx = 16;
-  double vy = 16;
+  double vx = 32;
+  double vy = 32;
   bool alive = true;
 
   Player(this.x, this.y);
