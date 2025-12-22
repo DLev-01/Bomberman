@@ -2,7 +2,6 @@
 {-# LANGUAGE NamedFieldPuns #-}
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE NoFieldSelectors #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module MyLib (
   Direction(..),
@@ -13,60 +12,67 @@ module MyLib (
   Vec2(..),
   Bomb(..),
   makeBombermanGame,
-  movePlayer
+  movePlayer,
+  spawnBomb
 ) where
 
-import GHC.Generics (Generic)
-import Data.Aeson (ToJSON, FromJSON)
+import Data.List (find)
 
+type Id = Int
 type Cell = (Int, Int)
 
 data Vec2 = Vec2 { x :: !Int, y :: !Int }
-  deriving (Show, Eq, Generic)
+  deriving (Show, Eq)
 
 data Direction
   = North
   | West
   | East
   | South
-  deriving (Show, Eq, Generic)
+  deriving (Show, Eq)
 
 data Grid = Grid {
-  rows :: Int,
-  cols :: Int,
-  objs :: [[GridObject]]
-} deriving (Show, Eq, Generic)
+  rows :: !Int,
+  cols :: !Int,
+  objs :: ![[GridObject]]
+} deriving (Show, Eq)
 
 data GridObject
   = HardBlock
   | SoftBlock
   | Floor
-  | BombedFloor
-  deriving (Show, Eq, Generic)
+  | BombedFloor Bomb
+  deriving (Show, Eq)
 
 data Bomb = Bomb {
   cell :: Cell,
-  exploded :: Bool  
-} deriving (Show, Eq, Generic)
+  exploded :: Bool,
+  range :: Int  -- in tiles
+} deriving (Show, Eq)
 
 data Bomberman = Bomberman {
+  id :: !Id,
   position :: Vec2,   -- anchored top-left of collision box
-  bomb :: Maybe Bomb
-} deriving (Show, Eq, Generic)
+  speed :: Int,
+  bombs :: [Bomb],
+  maxBombs :: Int
+} deriving (Show, Eq)
 
 data BombermanGame = BombermanGame {
   isGameDone :: Bool,
   cellSize :: Int,
   grid :: Grid,
-  player :: Bomberman
-} deriving (Show, Eq, Generic)
+  players :: [Bomberman]
+} deriving (Show, Eq)
 
 makeBombermanGame :: BombermanGame
 makeBombermanGame = BombermanGame {
   isGameDone = False,
   cellSize = cellSize,
   grid = initGrid 13 15,
-  player = spawnPlayer (1,1)
+  players = [
+    spawnPlayer 1 (1,1) 
+  ]
 } 
   where
     cellSize = 16
@@ -90,52 +96,91 @@ makeBombermanGame = BombermanGame {
               | even c = initCols (c-1) <>  [Floor]
               | otherwise = initCols (c-1) <> [HardBlock]
     
-    spawnPlayer :: Cell -> Bomberman
-    spawnPlayer (r, c) = Bomberman {
+    spawnPlayer :: Id -> Cell -> Bomberman
+    spawnPlayer bid (r, c) = Bomberman {
+      id = bid,
       position = Vec2 {
         x = cellSize*c,
         y = cellSize*r
       },
-      bomb = Nothing
+      speed = 4,
+      bombs = [],
+      maxBombs = 1
     }
 
-movePlayer :: BombermanGame -> Direction -> BombermanGame
-movePlayer game dir = game { player = game.player { position = newPos' } }
-  where 
-    oldPos = game.player.position
+updateIf :: (a -> a) -> (a -> Bool) -> [a] -> [a]
+updateIf update cond ls = go ls
+  where
+    go [] = []
+    go (x:xs)
+      | cond x = update x : go xs
+      | otherwise = x : go xs
 
-    newPos = case dir of
-      North -> oldPos { y = oldPos.y - 1}
-      West -> oldPos { x = oldPos.x - 1}
-      East -> oldPos { x = oldPos.x + 1}
-      South -> oldPos { y = oldPos.y + 1}
+updateAt :: (a -> a) -> Int -> [a] -> [a]
+updateAt update idx ls = go 0 ls
+  where
+    go _ [] = []
+    go i (x:xs)
+      | idx == i = update x : xs
+      | otherwise = x : go (i+1) xs
 
-    getObj :: Vec2 -> GridObject
-    getObj pos = (game.grid.objs !! (pos.y `div` game.cellSize)) !! (pos.x `div` game.cellSize)
+movePlayer :: BombermanGame -> Id -> Direction -> BombermanGame
+movePlayer game bid dir = game {players = updateIf moveBomber (\b -> b.id == bid) game.players}
+  where
+    moveBomber :: Bomberman -> Bomberman
+    moveBomber player = player {position = newPos'} 
+      where 
+        oldPos = player.position
 
-    newPos' = case getObj newPos of
-      Floor -> case getObj newPos {x = newPos.x + game.cellSize - 1, y = newPos.y + game.cellSize - 1} of
-        Floor -> newPos
-        _ -> oldPos
-      _ -> oldPos    
+        newPos = case dir of
+          North -> oldPos {y = oldPos.y - player.speed}
+          West -> oldPos {x = oldPos.x - player.speed}
+          East -> oldPos {x = oldPos.x + player.speed}
+          South -> oldPos {y = oldPos.y + player.speed}
 
-instance ToJSON Direction
-instance FromJSON Direction
+        getObj :: Vec2 -> GridObject
+        getObj pos = (game.grid.objs !! (pos.y `div` game.cellSize)) !! (pos.x `div` game.cellSize)
 
-instance ToJSON GridObject
-instance FromJSON GridObject
+        -- GridObjects in collision with gridbox anchored at top left corner
+        getObjs :: Vec2 -> [GridObject]
+        getObjs pos = [
+          getObj pos, 
+          getObj pos {x = pos.x + game.cellSize - 1},
+          getObj pos {y = pos.y + game.cellSize - 1},
+          getObj pos {x = pos.x + game.cellSize - 1, y = pos.y + game.cellSize - 1}
+          ]
 
-instance ToJSON Grid
-instance FromJSON Grid
+        newPos'
+          | all (`elem` [Floor]) (getObjs oldPos) =
+            if all (`elem` [Floor]) (getObjs newPos) then 
+              newPos
+            else 
+              oldPos
+          | all (\obj -> case obj of 
+            Floor -> True
+            BombedFloor bomb -> bomb `elem` player.bombs
+            _ -> False
+            ) (getObjs newPos) = newPos
+          | otherwise = oldPos
 
-instance ToJSON Bomb
-instance FromJSON Bomb
+spawnBomb :: BombermanGame -> Id -> BombermanGame
+spawnBomb game bid = case find (\b -> b.id == bid) game.players of
+  Nothing -> game
+  Just bomber ->
+    if length bomber.bombs < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor then 
+      game {grid = grid', players = players'}
+    else
+      game
+    where
+      -- Get closest cell to center 
+      r = (bomber.position.y + (game.cellSize `div` 2)) `div` game.cellSize
+      c = (bomber.position.x + (game.cellSize `div` 2)) `div` game.cellSize
 
-instance ToJSON Vec2
-instance FromJSON Vec2
+      bomb = Bomb {
+        cell = (r, c),
+        exploded = False,
+        range = 1
+      }
 
-instance ToJSON Bomberman
-instance FromJSON Bomberman
-
-instance ToJSON BombermanGame
-instance FromJSON BombermanGame
+      grid' = game.grid {objs = updateAt (updateAt (\_ -> BombedFloor bomb) c) r game.grid.objs}
+      players' = updateIf (\p -> p {bombs = p.bombs <> [bomb]}) (\b -> b.id == bid) game.players
