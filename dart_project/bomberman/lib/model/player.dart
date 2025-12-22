@@ -21,11 +21,23 @@ class Player {
   }
 
   bool canMove(double dx, double dy, Grid g) {
-    List<int> pos = convertToGrid(dx, dy);
-    int r = pos[0];
-    int c = pos[1];
-    return alive && (g.blocks[r][c] is FloorBlock);
+    
+    final points = [
+      [dx, dy],
+      [dx + tileSize - 1, dy],
+      [dx, dy + tileSize - 1],
+      [dx + tileSize - 1, dy + tileSize - 1],
+    ];
+
+    for (var p in points) {
+      List<int> pos = convertToGrid(p[0], p[1]);
+      int r = pos[0];
+      int c = pos[1];
+      if (g.blocks[r][c] is! FloorBlock) return false;
+    }
+    return true;
   }
+  
 
   void moveRight(Grid g, Grid bg) {
     if (canMove(x, y + vy, g) && canMove(x, y + vy, bg)) {
@@ -51,9 +63,13 @@ class Player {
     }
   }
 
-  void placeBomb(Grid bg, Grid g) {
+  void placeBomb(Grid bg) {
     List<int> pos = convertToGrid(x, y);
     int r = pos[0], c = pos[1];
     bg.blocks[r][c] = Bomb(r, c);
+  }
+
+  void die() {
+    alive = false;
   }
 }

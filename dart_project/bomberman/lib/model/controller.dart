@@ -27,6 +27,8 @@ class BomberController implements ViewObserver {
 
   @override
   void onMove(String direction) {
+    if (model.gameOver) return;
+
     if (direction == 'up') {
       model.player.moveUp(model.wallGrid, model.bombGrid);
     } else if (direction == 'down') {
@@ -36,14 +38,16 @@ class BomberController implements ViewObserver {
     } else if (direction == 'right') {
       model.player.moveRight(model.wallGrid, model.bombGrid);
     }
-    model.update();
+
     view.state.refresh();
   }
 
   @override
   void onPlace() {
-    model.player.placeBomb(model.wallGrid, model.bombGrid);
-    model.update();
+    if (model.gameOver || model.bombActive) return;
+
+    model.player.placeBomb(model.bombGrid);
+    model.bombActive = true;
     view.state.refresh();
   }
 
