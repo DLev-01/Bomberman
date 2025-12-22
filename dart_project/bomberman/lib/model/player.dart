@@ -33,7 +33,8 @@ class Player {
       List<int> pos = convertToGrid(p[0], p[1]);
       int r = pos[0];
       int c = pos[1];
-      if (g.blocks[r][c] is! FloorBlock) return false;
+      Block curBlock = g.blocks[r][c];
+      if (curBlock is! FloorBlock && curBlock is! Explosion) return false;
     }
     return true;
   }

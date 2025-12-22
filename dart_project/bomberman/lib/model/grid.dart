@@ -29,7 +29,7 @@ class Grid {
   }
 
   void placeSoft() {
-    final count = Random().nextInt(10) + 10;
+    final count = Random().nextInt(gridCols*gridRows-30) + 10;
     int placed = 0;
 
     while (placed < count) {
@@ -43,5 +43,7 @@ class Grid {
     }
 
     blocks[1][1] = FloorBlock(1, 1);
+    blocks[1][2] = FloorBlock(1, 2);
+    blocks[2][1] = FloorBlock(2, 1);
   }
 }

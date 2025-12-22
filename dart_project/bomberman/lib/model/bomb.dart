@@ -7,22 +7,41 @@ class Bomb implements Block {
   final int row;
   final int col;
   int timeDetonation = 2;
+  int radius = 3;
 
   Bomb(this.row, this.col);
 
   void explode(Grid wallGrid, Grid bombGrid) {
-    _explodeCell(row, col, wallGrid, bombGrid);
+    explodeCell(row, col, wallGrid, bombGrid);
 
-    _explodeCell(row - 1, col, wallGrid, bombGrid);
-    _explodeCell(row + 1, col, wallGrid, bombGrid);
-    _explodeCell(row, col - 1, wallGrid, bombGrid);
-    _explodeCell(row, col + 1, wallGrid, bombGrid);
+    for (int i = 1; i <= radius; i++) {
+      int r = row - i;
+      if (r < 0) break;
+      if (!explodeCell(r, col, wallGrid, bombGrid)) break;
+    }
+
+    for (int i = 1; i <= radius; i++) {
+      int r = row + i;
+      if (r >= gridRows) break;
+      if (!explodeCell(r, col, wallGrid, bombGrid)) break;
+    }
+
+    for (int i = 1; i <= radius; i++) {
+      int c = col - i;
+      if (c < 0) break;
+      if (!explodeCell(row, c, wallGrid, bombGrid)) break;
+    }
+
+    for (int i = 1; i <= radius; i++) {
+      int c = col + i;
+      if (c >= gridCols) break;
+      if (!explodeCell(row, c, wallGrid, bombGrid)) break;
+    }
+
   }
 
-  void _explodeCell(int r, int c, Grid wallGrid, Grid bombGrid) {
-    // if (r < 0 || c < 0 || r >= gridRows || c >= gridCols) return;
-
-    if (wallGrid.blocks[r][c] is HardBlock) return;
+  bool explodeCell(int r, int c, Grid wallGrid, Grid bombGrid) {
+    if (wallGrid.blocks[r][c] is HardBlock) return false;
 
     if (wallGrid.blocks[r][c] is SoftBlock) {
       wallGrid.blocks[r][c] = FloorBlock(r, c);
@@ -34,6 +53,7 @@ class Bomb implements Block {
     }
 
     bombGrid.blocks[r][c] = Explosion(r, c);
+    return true;
   }
 }
 
