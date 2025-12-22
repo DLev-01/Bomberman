@@ -70,7 +70,14 @@ library
     -- other-extensions:
 
     -- Other library packages from which modules are imported.
-    build-depends:    base ^>=4.21.0.0, aeson, text, bytestring, miso
+    build-depends:    
+        base ^>=4.21.0.0, 
+        aeson, 
+        text, 
+        bytestring, 
+        miso,
+        random,
+        mtl
 
     -- Directories containing source files.
     hs-source-dirs:   src
@@ -144,7 +151,7 @@ executable server
         text, 
         stm, 
         containers,
-        bytestring
+        bytestring,
 
     -- Directories containing source files.
     hs-source-dirs:   app
@@ -177,4 +184,4 @@ test-suite server-test
     -- Test dependencies.
     build-depends:
         base ^>=4.21.0.0,
-        server
+        server,

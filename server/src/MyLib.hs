@@ -4,19 +4,21 @@
 {-# LANGUAGE NoFieldSelectors #-}
 
 module MyLib (
+  Vec2(..),
   Direction(..),
-  Bomberman(..),
   Grid(..),
   GridObject(..),
-  BombermanGame(..),
-  Vec2(..),
   Bomb(..),
+  Bomberman(..),
+  BombermanGame(..),
   makeBombermanGame,
   movePlayer,
   spawnBomb
 ) where
 
 import Data.List (find)
+import System.Random (StdGen, mkStdGen, random)
+import Control.Monad.State (State, state, evalState)
 
 type Id = Int
 type Cell = (Int, Int)
@@ -69,32 +71,40 @@ makeBombermanGame :: BombermanGame
 makeBombermanGame = BombermanGame {
   isGameDone = False,
   cellSize = cellSize,
-  grid = initGrid 13 15,
+  grid = evalState (initGrid 13 15) (mkStdGen seed),
   players = [
     spawnPlayer 1 (1,1) 
   ]
 } 
   where
     cellSize = 16
+    softChance = 0.4
+    seed = 67
+
+    rand :: State StdGen Double
+    rand = state random
     
-    initGrid :: Int -> Int -> Grid
-    initGrid rows cols = Grid {
+    initGrid :: Int -> Int -> State StdGen Grid
+    initGrid rows cols = do
+      objs <- mapM initRow [1..rows]
+      pure Grid {
       rows = rows,
       cols = cols,
-      objs = initRows rows
+      objs = objs  
     }
       where
-        initRows 0 = []
-        initRows 1 = [replicate cols HardBlock]
-        initRows r
-          | r == rows = initRows (r-1) <> [replicate cols HardBlock]
-          | even r = initRows (r-1) <> [[HardBlock] <> replicate (cols-2) Floor <> [HardBlock]]
-          | otherwise = initRows (r-1) <> [initCols cols]
+        initRow r = mapM initCol [1..cols]
           where
-            initCols 0 = []
-            initCols c
-              | even c = initCols (c-1) <>  [Floor]
-              | otherwise = initCols (c-1) <> [HardBlock]
+            initCol c
+              | r `elem` [1, rows] = pure HardBlock
+              | c `elem` [1, cols] = pure HardBlock
+              | odd r && odd c = pure HardBlock
+              | otherwise = do
+                x <- rand
+                if x < softChance then
+                  pure SoftBlock
+                else
+                  pure Floor
     
     spawnPlayer :: Id -> Cell -> Bomberman
     spawnPlayer bid (r, c) = Bomberman {
