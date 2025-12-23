@@ -8,6 +8,7 @@ module MyLib (
   Direction(..),
   Grid(..),
   GridObject(..),
+  PowerUp(..),
   Bomb(..),
   Bomberman(..),
   BombermanGame(..),
@@ -18,7 +19,7 @@ module MyLib (
 
 import Data.List (find)
 import System.Random (StdGen, mkStdGen, random)
-import Control.Monad.State (State, state, evalState)
+import Control.Monad.State (State, state, evalState, get, put)
 
 type Id = Int
 type Cell = (Int, Int)
@@ -44,12 +45,18 @@ data GridObject
   | SoftBlock
   | Floor
   | BombedFloor Bomb
+  | PoweredFloor PowerUp
+  deriving (Show, Eq)
+
+data PowerUp
+  = FireUp
+  | BombUp
+  | SpeedUp
   deriving (Show, Eq)
 
 data Bomb = Bomb {
   cell :: Cell,
-  exploded :: Bool,
-  range :: Int  -- in tiles
+  exploded :: Bool
 } deriving (Show, Eq)
 
 data Bomberman = Bomberman {
@@ -57,7 +64,8 @@ data Bomberman = Bomberman {
   position :: Vec2,   -- anchored top-left of collision box
   speed :: Int,
   bombs :: [Bomb],
-  maxBombs :: Int
+  maxBombs :: Int,
+  range :: Int        -- bomb range in tiles
 } deriving (Show, Eq)
 
 data BombermanGame = BombermanGame {
@@ -115,7 +123,8 @@ makeBombermanGame = BombermanGame {
       },
       speed = 4,
       bombs = [],
-      maxBombs = 1
+      maxBombs = 1,
+      range = 1
     }
 
 updateIf :: (a -> a) -> (a -> Bool) -> [a] -> [a]
@@ -134,63 +143,64 @@ updateAt update idx ls = go 0 ls
       | idx == i = update x : xs
       | otherwise = x : go (i+1) xs
 
-movePlayer :: BombermanGame -> Id -> Direction -> BombermanGame
-movePlayer game bid dir = game {players = updateIf moveBomber (\b -> b.id == bid) game.players}
+-- GridObjects in collision with gridbox anchored at top left corner
+getObjs :: BombermanGame -> Vec2 -> [GridObject]
+getObjs game pos = [
+  getObj pos, 
+  getObj pos {x = pos.x + game.cellSize - 1},
+  getObj pos {y = pos.y + game.cellSize - 1},
+  getObj pos {x = pos.x + game.cellSize - 1, y = pos.y + game.cellSize - 1}
+  ]
   where
-    moveBomber :: Bomberman -> Bomberman
-    moveBomber player = player {position = newPos'} 
-      where 
-        oldPos = player.position
+    getObj :: Vec2 -> GridObject
+    getObj pos' = (game.grid.objs !! (pos'.y `div` game.cellSize)) !! (pos'.x `div` game.cellSize)
 
+movePlayer ::  Id -> Direction -> State BombermanGame ()
+movePlayer bid dir = do
+  game <- get 
+  case find (\b -> b.id == bid) game.players of 
+    Nothing -> pure ()
+    Just player -> do
+      let 
+        oldPos = player.position
         newPos = case dir of
           North -> oldPos {y = oldPos.y - player.speed}
           West -> oldPos {x = oldPos.x - player.speed}
           East -> oldPos {x = oldPos.x + player.speed}
           South -> oldPos {y = oldPos.y + player.speed}
+        
+        objs = getObjs game newPos
+      if all (`elem` [Floor]) objs then do
+        put game {players = updateIf (\p -> p {position = newPos}) (\b -> b.id == bid) game.players}
+      else if all (\obj -> case obj of 
+              Floor -> True
+              PoweredFloor _ -> True
+              BombedFloor bomb -> bomb `elem` player.bombs
+              _ -> False
+              ) objs then do
+        put game {players = updateIf (\p -> p {position = newPos}) (\b -> b.id == bid) game.players}
+      else
+        pure ()
 
-        getObj :: Vec2 -> GridObject
-        getObj pos = (game.grid.objs !! (pos.y `div` game.cellSize)) !! (pos.x `div` game.cellSize)
+spawnBomb :: Id -> State BombermanGame ()
+spawnBomb bid = do
+  game <- get
+  case find (\b -> b.id == bid) game.players of
+    Nothing -> pure ()
+    Just bomber -> do
+      let
+        -- Get closest cell to center 
+        r = (bomber.position.y + (game.cellSize `div` 2)) `div` game.cellSize
+        c = (bomber.position.x + (game.cellSize `div` 2)) `div` game.cellSize
 
-        -- GridObjects in collision with gridbox anchored at top left corner
-        getObjs :: Vec2 -> [GridObject]
-        getObjs pos = [
-          getObj pos, 
-          getObj pos {x = pos.x + game.cellSize - 1},
-          getObj pos {y = pos.y + game.cellSize - 1},
-          getObj pos {x = pos.x + game.cellSize - 1, y = pos.y + game.cellSize - 1}
-          ]
+        bomb = Bomb {
+          cell = (r, c),
+          exploded = False
+        }
 
-        newPos'
-          | all (`elem` [Floor]) (getObjs oldPos) =
-            if all (`elem` [Floor]) (getObjs newPos) then 
-              newPos
-            else 
-              oldPos
-          | all (\obj -> case obj of 
-            Floor -> True
-            BombedFloor bomb -> bomb `elem` player.bombs
-            _ -> False
-            ) (getObjs newPos) = newPos
-          | otherwise = oldPos
-
-spawnBomb :: BombermanGame -> Id -> BombermanGame
-spawnBomb game bid = case find (\b -> b.id == bid) game.players of
-  Nothing -> game
-  Just bomber ->
-    if length bomber.bombs < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor then 
-      game {grid = grid', players = players'}
-    else
-      game
-    where
-      -- Get closest cell to center 
-      r = (bomber.position.y + (game.cellSize `div` 2)) `div` game.cellSize
-      c = (bomber.position.x + (game.cellSize `div` 2)) `div` game.cellSize
-
-      bomb = Bomb {
-        cell = (r, c),
-        exploded = False,
-        range = 1
-      }
-
-      grid' = game.grid {objs = updateAt (updateAt (\_ -> BombedFloor bomb) c) r game.grid.objs}
-      players' = updateIf (\p -> p {bombs = p.bombs <> [bomb]}) (\b -> b.id == bid) game.players
+        grid' = game.grid {objs = updateAt (updateAt (\_ -> BombedFloor bomb) c) r game.grid.objs}
+        players' = updateIf (\p -> p {bombs = p.bombs <> [bomb]}) (\b -> b.id == bid) game.players
+      if length bomber.bombs < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor then 
+        put game {grid = grid', players = players'}
+      else
+        pure ()

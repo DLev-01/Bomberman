@@ -185,3 +185,4 @@ test-suite server-test
     build-depends:
         base ^>=4.21.0.0,
         server,
+        mtl
