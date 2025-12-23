@@ -155,6 +155,22 @@ getObjs game pos = [
     getObj :: Vec2 -> GridObject
     getObj pos' = (game.grid.objs !! (pos'.y `div` game.cellSize)) !! (pos'.x `div` game.cellSize)
 
+collideCell :: Bomberman -> Cell -> State BombermanGame ()
+collideCell player (r,c) = do
+  game <- get
+  case (game.grid.objs !! r) !! c of 
+    PoweredFloor pup -> do
+      let
+        updateBomber b = case pup of
+          FireUp -> b {range = b.range + 1}
+          BombUp -> b {maxBombs = b.maxBombs + 1}
+          SpeedUp -> b {speed = b.speed + 2}
+      put game {
+        grid = game.grid {objs = updateAt (updateAt (\_ -> Floor) c) r game.grid.objs},
+        players = updateIf updateBomber (\b -> b.id == player.id) game.players
+        }      
+    _ -> pure ()
+
 movePlayer ::  Id -> Direction -> State BombermanGame ()
 movePlayer bid dir = do
   game <- get 
@@ -169,15 +185,32 @@ movePlayer bid dir = do
           East -> oldPos {x = oldPos.x + player.speed}
           South -> oldPos {y = oldPos.y + player.speed}
         
-        objs = getObjs game newPos
-      if all (`elem` [Floor]) objs then do
-        put game {players = updateIf (\p -> p {position = newPos}) (\b -> b.id == bid) game.players}
+        objsAtNew = getObjs game newPos
+      
+      if all (`elem` [Floor]) (getObjs game oldPos) then do
+        if all (\obj -> case obj of 
+          Floor -> True
+          PoweredFloor _ -> True
+          _ -> False
+          ) objsAtNew then do
+          let 
+            cell x y = (y `div` game.cellSize, x `div` game.cellSize)
+            cells = [
+              cell (player.position.x) (player.position.y),
+              cell (player.position.x + game.cellSize - 1) (player.position.y),
+              cell (player.position.x) (player.position.y + game.cellSize - 1),
+              cell (player.position.x + game.cellSize - 1) (player.position.y + game.cellSize - 1)
+              ]
+          mapM_ (collideCell player) cells
+          put game {players = updateIf (\p -> p {position = newPos}) (\b -> b.id == bid) game.players}
+        else
+          pure ()
       else if all (\obj -> case obj of 
-              Floor -> True
-              PoweredFloor _ -> True
-              BombedFloor bomb -> bomb `elem` player.bombs
-              _ -> False
-              ) objs then do
+        Floor -> True
+        PoweredFloor _ -> True
+        BombedFloor bomb -> bomb `elem` player.bombs  -- allow movement after bomb placement
+        _ -> False
+        ) objsAtNew then do
         put game {players = updateIf (\p -> p {position = newPos}) (\b -> b.id == bid) game.players}
       else
         pure ()
