@@ -6,6 +6,7 @@ module Main (main) where
 
 import MyLib 
 import System.IO
+import Control.Monad.State
 
 printGame :: BombermanGame -> IO ()
 printGame game = do
@@ -16,34 +17,19 @@ main :: IO ()
 main = do
   hSetBuffering stdin NoBuffering
   hSetEcho stdin False  -- hide input
-  gameLoop makeBombermanGame
+  evalStateT gameLoop makeBombermanGame
 
-gameLoop :: BombermanGame -> IO ()
-gameLoop game = do
-  print "--"
-  printGame game
-  c <- getChar
+gameLoop :: StateT BombermanGame IO ()
+gameLoop = do
+  game <- get
+  liftIO $ print "--"
+  liftIO $ printGame game
+  c <- liftIO getChar
   case c of 
-    'w' -> do 
-      let game' = movePlayer game 1 North
-      printGame game'
-      gameLoop game'
-    'a' -> do
-      let game' = movePlayer game 1 West
-      printGame game'
-      gameLoop game'
-    's' -> do
-      let game' = movePlayer game 1 South
-      printGame game'
-      gameLoop game'
-    'd' -> do
-      let game' = movePlayer game 1 East
-      printGame game'
-      gameLoop game'
-    ' ' -> do
-      let game' = spawnBomb game 1
-      printGame game'
-      gameLoop game'
-    _ ->  do
-      print c
-      gameLoop game
+    'w' -> put $ execState (movePlayer 1 North) game
+    'a' -> put $ execState (movePlayer 1 West) game
+    's' -> put $ execState (movePlayer 1 South) game
+    'd' -> put $ execState (movePlayer 1 East) game
+    ' ' -> put $ execState (spawnBomb 1) game
+    _ ->  liftIO $ print c
+  gameLoop 
