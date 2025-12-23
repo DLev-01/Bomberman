@@ -13,6 +13,7 @@ module MyLib (
   Bomberman(..),
   BombermanGame(..),
   makeBombermanGame,
+  update,
   movePlayer,
   spawnBomb
 ) where
@@ -23,6 +24,7 @@ import Control.Monad.State (State, state, evalState, get, put)
 
 type Id = Int
 type Cell = (Int, Int)
+type Tick = Int   -- time unit
 
 data Vec2 = Vec2 { x :: !Int, y :: !Int }
   deriving (Show, Eq)
@@ -56,23 +58,25 @@ data PowerUp
 
 data Bomb = Bomb {
   cell :: Cell,
-  exploded :: Bool
+  range :: Int,
+  fuse :: Tick    -- remaining time before explosion
 } deriving (Show, Eq)
 
 data Bomberman = Bomberman {
   id :: !Id,
   position :: Vec2,   -- anchored top-left of collision box
-  speed :: Int,
+  speed :: Int,       -- per tick
   bombs :: [Bomb],
   maxBombs :: Int,
-  range :: Int        -- bomb range in tiles
+  bombRange :: Int        -- bomb range in tiles
 } deriving (Show, Eq)
 
 data BombermanGame = BombermanGame {
   isGameDone :: Bool,
   cellSize :: Int,
   grid :: Grid,
-  players :: [Bomberman]
+  players :: [Bomberman],
+  ticksPerSec :: Tick
 } deriving (Show, Eq)
 
 makeBombermanGame :: BombermanGame
@@ -82,7 +86,8 @@ makeBombermanGame = BombermanGame {
   grid = evalState (initGrid 13 15) (mkStdGen seed),
   players = [
     spawnPlayer 1 (1,1) 
-  ]
+  ],
+  ticksPerSec = 4
 } 
   where
     cellSize = 16
@@ -124,24 +129,29 @@ makeBombermanGame = BombermanGame {
       speed = 4,
       bombs = [],
       maxBombs = 1,
-      range = 1
+      bombRange = 1
     }
 
 updateIf :: (a -> a) -> (a -> Bool) -> [a] -> [a]
-updateIf update cond ls = go ls
+updateIf transform cond ls = go ls
   where
     go [] = []
     go (x:xs)
-      | cond x = update x : go xs
+      | cond x = transform x : go xs
       | otherwise = x : go xs
 
 updateAt :: (a -> a) -> Int -> [a] -> [a]
-updateAt update idx ls = go 0 ls
+updateAt transform idx ls = go 0 ls
   where
     go _ [] = []
     go i (x:xs)
-      | idx == i = update x : xs
+      | idx == i = transform x : xs
       | otherwise = x : go (i+1) xs
+
+update :: State BombermanGame ()
+update = do
+  game <- get
+  put game
 
 -- GridObjects in collision with gridbox anchored at top left corner
 getObjs :: BombermanGame -> Vec2 -> [GridObject]
@@ -162,7 +172,7 @@ collideCell player (r,c) = do
     PoweredFloor pup -> do
       let
         updateBomber b = case pup of
-          FireUp -> b {range = b.range + 1}
+          FireUp -> b {bombRange = b.bombRange + 1}
           BombUp -> b {maxBombs = b.maxBombs + 1}
           SpeedUp -> b {speed = b.speed + 2}
       put game {
@@ -201,8 +211,8 @@ movePlayer bid dir = do
               cell (player.position.x) (player.position.y + game.cellSize - 1),
               cell (player.position.x + game.cellSize - 1) (player.position.y + game.cellSize - 1)
               ]
-          mapM_ (collideCell player) cells
           put game {players = updateIf (\p -> p {position = newPos}) (\b -> b.id == bid) game.players}
+          mapM_ (collideCell player) cells
         else
           pure ()
       else if all (\obj -> case obj of 
@@ -228,7 +238,8 @@ spawnBomb bid = do
 
         bomb = Bomb {
           cell = (r, c),
-          exploded = False
+          range = bomber.bombRange,
+          fuse = game.ticksPerSec
         }
 
         grid' = game.grid {objs = updateAt (updateAt (\_ -> BombedFloor bomb) c) r game.grid.objs}
@@ -237,3 +248,33 @@ spawnBomb bid = do
         put game {grid = grid', players = players'}
       else
         pure ()
+
+explodeCell :: Cell -> State BombermanGame ()
+explodeCell (r,c) = do
+  game <- get
+  case (game.grid.objs !! r) !! c of
+    HardBlock -> pure ()
+    BombedFloor bomb -> explodeBomb bomb
+    _ -> do
+      put game {grid = game.grid {objs = updateAt (updateAt (\_ -> Floor) c) r game.grid.objs}}
+
+explodeBomb :: Bomb -> State BombermanGame ()
+explodeBomb bomb = do
+  game <- get
+  let
+    (r,c) = bomb.cell
+    drdc = [(-1,0),(1,0),(0,-1),(0,1)]
+
+    explodable (rr, cc) =
+      case (game.grid.objs !! rr) !! cc of
+        HardBlock -> False
+        _ -> True
+
+    ray (dr, dc) = takeWhile explodable [(r+i*dr,c+i*dc) | i <- [1..bomb.range]]
+
+    cells = (r,c) : concatMap ray drdc
+  put game {  -- remove bomb data first before chaining bombs
+    grid = game.grid {objs = updateAt (updateAt (\_ -> Floor) c) r game.grid.objs},
+    players = updateIf (\p -> p {bombs = filter (/= bomb) p.bombs}) (\p -> bomb `elem` p.bombs) game.players
+    }
+  mapM_ explodeCell cells
