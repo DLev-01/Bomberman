@@ -1,15 +1,16 @@
 import 'package:dart_project/common.dart';
+import 'package:dart_project/model/powerup.dart';
 
 class BomberModel {
   late Grid wallGrid;
   late Grid bombGrid;
   late Player player;
+  late List<PowerupCreator> powerups;
 
-  bool bombActive = false;
   int secondsLeft = 60;
   bool gameOver = false;
 
-  BomberModel(this.wallGrid, this.bombGrid, this.player);
+  BomberModel(this.wallGrid, this.bombGrid, this.player, this.powerups);
 
   void update() {
     if (gameOver) return;
@@ -20,24 +21,31 @@ class BomberModel {
       return;
     }
 
-    final List<Bomb> bombsToExplode = [];
+    // final List<Bomb> bombsToExplode = [];
 
-    for (int r = 0; r < gridRows; r++) {
-      for (int c = 0; c < gridCols; c++) {
-        final block = bombGrid.blocks[r][c];
+    // for (int r = 0; r < gridRows; r++) {
+    //   for (int c = 0; c < gridCols; c++) {
+    //     final block = bombGrid.blocks[r][c];
 
-        if (block is Bomb) {
-          block.timeDetonation--;
-          if (block.timeDetonation <= 0) {
-            bombsToExplode.add(block);
-          }
-        }
+    //     if (block is Bomb) {
+    //       block.timeDetonation--;
+    //       if (block.timeDetonation <= 0) {
+    //         bombsToExplode.add(block);
+    //       }
+    //     }
+    //   }
+    // }
+
+    for (Bomb bomb in player.bombs) {
+      bomb.timeDetonation--;
+      if (bomb.timeDetonation <= 0){
+        player.bombsToExplode.add(bomb);
       }
     }
 
-    for (final bomb in bombsToExplode) {
-      bomb.explode(wallGrid, bombGrid);
-      bombActive = false;
+    for (final bomb in player.bombsToExplode) {
+      bomb.explode(wallGrid, bombGrid, powerups);
+      player.bombPlaced--;
     }
 
     for (int r = 0; r < gridRows; r++) {
@@ -46,7 +54,7 @@ class BomberModel {
         if (block is Explosion) {
           block.timeLeft--;
           if (block.timeLeft <= 0) {
-            bombGrid.blocks[r][c] = FloorBlock(r, c);
+            bombGrid.blocks[r][c] = FloorBlock();
           }
         }
       }
@@ -63,6 +71,6 @@ class BomberModel {
     }
   }
 
-  int get gridRows => wallGrid.rows;
-  int get gridCols => wallGrid.cols;
+  int get gridRows => wallGrid.gridRows;
+  int get gridCols => wallGrid.gridCols;
 }

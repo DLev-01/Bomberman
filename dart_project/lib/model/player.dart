@@ -4,8 +4,14 @@ import 'package:dart_project/common.dart';
 class Player {
   late double x;
   late double y;
-  final double v = 0.618;
+  double v = 0.618;
   bool alive = true;
+
+  int bombLimit = 1;
+  int bombPlaced = 0;
+  int bombRadius = 1;
+  List<Bomb> bombsToExplode = [];
+  List<Bomb> bombs = [];
 
   String spriteImg = 'p1_front1.png';
   int animationIndex = 0;
@@ -41,10 +47,7 @@ class Player {
       int r = pos[0];
       int c = pos[1];
       Block curBlock = g.blocks[r][c];
-      if (curBlock is Explosion) {
-        die();
-      }
-      if (curBlock is! FloorBlock) {
+      if (!curBlock.onEnter(this)){
         return false;
       }
     }
@@ -129,7 +132,12 @@ class Player {
   void placeBomb(Grid bg) {
     List<int> pos = convertToGrid(x, y);
     int r = pos[0], c = pos[1];
-    bg.blocks[r][c] = Bomb(r, c);
+    Bomb bomb = NormalBomb(r,c, bombRadius);
+    if (bombPlaced<bombLimit){
+      bg.blocks[r][c] = bomb;
+      bombs.add(bomb);
+      bombPlaced++;
+    }
   }
 
   void die() {

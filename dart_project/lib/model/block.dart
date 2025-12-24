@@ -1,22 +1,26 @@
-abstract interface class Block {}
+import 'package:dart_project/common.dart';
+
+abstract interface class Block {
+  bool onEnter(Player player);
+}
 
 class FloorBlock implements Block {
-  late final int row;
-  late final int col;
+  FloorBlock();
 
-  FloorBlock(this.row, this.col);
+  @override
+  bool onEnter(Player player) => true;
 }
 
 class HardBlock implements Block {
-  late final int row;
-  late final int col;
+  HardBlock();
 
-  HardBlock(this.row, this.col);
+  @override
+  bool onEnter(Player player) => false;
 }
 
 class SoftBlock implements Block {
-  late final int row;
-  late final int col;
+  SoftBlock();
 
-  SoftBlock(this.row, this.col);
+  @override
+  bool onEnter(Player player) => false;
 }

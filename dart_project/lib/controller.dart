@@ -11,8 +11,7 @@ class BomberController implements ViewObserver {
 
   @override
   void start() {
-    model.wallGrid.placeHard();
-    model.wallGrid.placeSoft();
+    model.wallGrid.generate();
     view.addObserver(this);
     view.start(); // run flutter
   }
@@ -76,9 +75,8 @@ class BomberController implements ViewObserver {
   // @override
   // void onPlace() {
   //   if (model.gameOver || model.bombActive) return;
-
+    
   //   model.player.placeBomb(model.bombGrid);
-  //   model.bombActive = true;
   //   view.state.refresh();
   // }
 
