@@ -38,7 +38,7 @@ void main() {
   // ], false);
   Grid wallGrid = BaseGrid(gridRows, gridCols);
   Grid bombGrid = BaseGrid(gridRows, gridCols);
-  Player player = Player(48, 48);
+  Player player = Player(48, 48, 0.618);
   List<PowerupCreator> powerups = [
     () => FireUp(), 
     () => BombUp(), 

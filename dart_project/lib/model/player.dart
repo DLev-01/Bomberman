@@ -4,7 +4,7 @@ import 'package:dart_project/common.dart';
 class Player {
   late double x;
   late double y;
-  double v = 0.618;
+  double v;
   bool alive = true;
 
   int bombLimit = 1;
@@ -18,7 +18,7 @@ class Player {
   Dir lastDir = Dir.up;
   int ticks = 0;
 
-  Player(this.x, this.y);
+  Player(this.x, this.y, this.v);
 
   List<int> convertToGrid(double dx, double dy) {
     List<int> gridPos = [];
