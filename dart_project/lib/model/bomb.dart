@@ -7,27 +7,32 @@ abstract class Bomb implements Block {
   final int row;
   final int col;
   int radius;
-  int timeDetonation = 2;
+  int timeDetonation = 21;
+  int frame = 0;
+  bool _collidable =
+      false; // cant collide when placed initially (di makakawala player otherwise)
 
   Bomb(this.row, this.col, this.radius);
 
   @override
-  bool onEnter(Player player) => false;
+  bool onEnter(Player player) => !_collidable;
+
+  void setCollision() {
+    _collidable = true;
+  }
 
   void explode(Grid wallGrid, Grid bombGrid, List<PowerupCreator> powerups);
   bool explodeCell(
-    int r, 
-    int c, 
-    Grid wallGrid, 
-    Grid bombGrid, 
-    List<PowerupCreator> powerups);
+    int r,
+    int c,
+    Grid wallGrid,
+    Grid bombGrid,
+    List<PowerupCreator> powerups,
+  );
 }
 
 class NormalBomb extends Bomb {
   NormalBomb(super.row, super.col, super.radius);
-
-  @override
-  bool onEnter(Player player) => false;
 
   @override
   void explode(Grid wallGrid, Grid bombGrid, List<PowerupCreator> powerups) {
@@ -59,16 +64,21 @@ class NormalBomb extends Bomb {
   }
 
   @override
-  bool explodeCell(int r, int c, Grid wallGrid, Grid bombGrid, List<PowerupCreator> powerups) {
+  bool explodeCell(
+    int r,
+    int c,
+    Grid wallGrid,
+    Grid bombGrid,
+    List<PowerupCreator> powerups,
+  ) {
     if (wallGrid.blocks[r][c] is HardBlock) return false;
 
     if (wallGrid.blocks[r][c] is SoftBlock) {
       int pupSpawn = Random().nextInt(100);
-      if (pupSpawn>=0 && pupSpawn<10){
+      if (pupSpawn >= 0 && pupSpawn < 10) {
         final idx = Random().nextInt(powerups.length);
         wallGrid.blocks[r][c] = powerups[idx]();
-      } 
-      else {
+      } else {
         wallGrid.blocks[r][c] = FloorBlock();
       }
     }
@@ -89,7 +99,7 @@ class Explosion implements Block {
   Explosion();
 
   @override
-  bool onEnter(Player player){
+  bool onEnter(Player player) {
     player.die();
     return true;
   }

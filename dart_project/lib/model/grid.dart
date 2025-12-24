@@ -20,11 +20,11 @@ abstract class Grid {
   void generate();
 }
 
-class BaseGrid extends Grid{
+class BaseGrid extends Grid {
   BaseGrid(super.gridRows, super.gridCols);
 
   @override
-  void generate(){
+  void generate() {
     placeHard();
     placeSoft();
   }

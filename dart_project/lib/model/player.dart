@@ -38,48 +38,34 @@ class Player {
       [dx - 8, dy + 8],
     ];
 
-    // if (!(0 <= dx && dx < gridRows * tileSize) ||
-    //     !(0 <= dy && dy < gridCols * tileSize)) {
-    //   return false;
-    // }
     for (var p in points) {
       List<int> pos = convertToGrid(p[0], p[1]);
       int r = pos[0];
       int c = pos[1];
       Block curBlock = g.blocks[r][c];
-      if (!curBlock.onEnter(this)){
-        return false;
-      }
+      if (!curBlock.onEnter(this)) return false;
     }
     return true;
   }
 
-  void moveRight(Grid g, Grid bg) {
-    if (canMove(x, y + v, g) && canMove(x, y + v, bg)) {
-      y += v;
-      updateSprite(Dir.right);
+  void move(Grid g, Grid bg, Dir dir) {
+    switch (dir) {
+      case Dir.up:
+        if (canMove(x - v, y, g) && canMove(x - v, y, bg)) x -= v;
+        break;
+      case Dir.left:
+        if (canMove(x, y - v, g) && canMove(x, y - v, bg)) y -= v;
+        break;
+      case Dir.down:
+        if (canMove(x + v, y, g) && canMove(x + v, y, bg)) x += v;
+        break;
+      case Dir.right:
+        if (canMove(x, y + v, g) && canMove(x, y + v, bg)) y += v;
+        break;
     }
-  }
 
-  void moveLeft(Grid g, Grid bg) {
-    if (canMove(x, y - v, g) && canMove(x, y - v, bg)) {
-      y -= v;
-      updateSprite(Dir.left);
-    }
-  }
-
-  void moveUp(Grid g, Grid bg) {
-    if (canMove(x - v, y, g) && canMove(x - v, y, bg)) {
-      x -= v;
-      updateSprite(Dir.up);
-    }
-  }
-
-  void moveDown(Grid g, Grid bg) {
-    if (canMove(x + v, y, g) && canMove(x + v, y, bg)) {
-      x += v;
-      updateSprite(Dir.down);
-    }
+    updateSprite(dir);
+    updateBombCollision();
   }
 
   void updateSprite(Dir currDir) {
@@ -132,12 +118,27 @@ class Player {
   void placeBomb(Grid bg) {
     List<int> pos = convertToGrid(x, y);
     int r = pos[0], c = pos[1];
-    Bomb bomb = NormalBomb(r,c, bombRadius);
-    if (bombPlaced<bombLimit){
+    Bomb bomb = NormalBomb(r, c, bombRadius);
+    if (bombPlaced < bombLimit && bg.blocks[r][c] is FloorBlock) {
       bg.blocks[r][c] = bomb;
       bombs.add(bomb);
       bombPlaced++;
     }
+  }
+
+  void updateBombCollision() {
+    for (Bomb bomb in bombs) {
+      if (!isBombColliding(bomb)) {
+        print(['bomb', bomb.row, bomb.col, x, y]);
+        // bomb.setCollision();
+      }
+    }
+  }
+
+  bool isBombColliding(Bomb bomb) {
+    return (bomb.row * tileSize * 2 <= x &&
+            x < (bomb.row + 1) * tileSize * 2) &&
+        (bomb.col * tileSize * 2 <= y && y < (bomb.col + 1) * tileSize * 2);
   }
 
   void die() {
@@ -147,4 +148,5 @@ class Player {
   double get posX => x;
   double get posY => y;
   String get img => spriteImg;
+  List<Bomb> get getBombs => bombs;
 }

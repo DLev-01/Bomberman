@@ -39,6 +39,11 @@ class BombermanView {
     Sprite tileType = await Sprite.load(sprite);
     _game?.addTile(x, y, tileType);
   }
+
+  void drawBomb(int x, int y, String img) async {
+    Sprite bomb = await Sprite.load(img);
+    _game?.drawBomb(x, y, bomb);
+  }
 }
 
 class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
@@ -52,6 +57,10 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
 
   void addTile(int x, int y, Sprite sprite) {
     (world as MyWorld).addTile(x, y, sprite);
+  }
+
+  void drawBomb(int x, int y, Sprite sprite) {
+    (world as MyWorld).drawBomb(x, y, sprite);
   }
 
   @override
@@ -88,9 +97,27 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     );
   }
 
+  void drawBomb(int x, int y, Sprite sprite) {
+    add(
+      BombSprite(
+        position: Vector2(y * tileSize, x * tileSize),
+        size: Vector2.all(tileSize),
+        sprite: sprite,
+      ),
+    );
+  }
+
   void updatePlayer(double x, double y, String img) {
     user.updateAttr(x, y, img);
   }
+}
+
+class BombSprite extends SpriteComponent {
+  BombSprite({
+    required Vector2 position,
+    required Vector2 size,
+    required Sprite sprite,
+  }) : super(position: position, size: size, sprite: sprite);
 }
 
 class Tile extends SpriteComponent {
@@ -130,7 +157,6 @@ class PlayerSprite extends SpriteComponent
   }
 
   void updateAttr(double x, double y, String img) {
-    print([y, x]);
     position = Vector2(y - 24, x - 32);
     sprite = _sprites[img];
   }
@@ -158,6 +184,10 @@ class PlayerSprite extends SpriteComponent
       game.observer.onMove(Dir.right);
     } else {
       game.observer.onStop();
+    }
+
+    if (_keysHeld.contains(LogicalKeyboardKey.space)) {
+      game.observer.onPlace();
     }
   }
 }

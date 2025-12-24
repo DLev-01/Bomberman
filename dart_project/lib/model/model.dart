@@ -1,4 +1,5 @@
 import 'package:dart_project/common.dart';
+import 'package:dart_project/constants.dart';
 import 'package:dart_project/model/powerup.dart';
 
 class BomberModel {
@@ -7,12 +8,12 @@ class BomberModel {
   late Player player;
   late List<PowerupCreator> powerups;
 
-  int secondsLeft = 60;
+  int secondsLeft = 600;
   bool gameOver = false;
 
   BomberModel(this.wallGrid, this.bombGrid, this.player, this.powerups);
 
-  void update() {
+  void updateObjects() {
     if (gameOver) return;
 
     secondsLeft--;
@@ -37,8 +38,11 @@ class BomberModel {
     // }
 
     for (Bomb bomb in player.bombs) {
+      if (bomb.timeDetonation % 3 == 0) {
+        bomb.frame = (bomb.frame + 1) % 3;
+      }
       bomb.timeDetonation--;
-      if (bomb.timeDetonation <= 0){
+      if (bomb.timeDetonation <= 0) {
         player.bombsToExplode.add(bomb);
       }
     }
@@ -65,6 +69,7 @@ class BomberModel {
 
   void _checkPlayerDeath() {
     final pos = player.convertToGrid(player.x, player.y);
+    print([player.x, player.y, pos]);
     if (bombGrid.blocks[pos[0]][pos[1]] is Explosion) {
       player.die();
       gameOver = true;

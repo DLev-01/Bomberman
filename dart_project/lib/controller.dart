@@ -1,12 +1,14 @@
+import 'package:dart_project/constants.dart';
 import 'package:dart_project/model/model.dart';
 import 'package:dart_project/view.dart';
 import 'package:dart_project/common.dart';
 import 'package:dart_project/observer.dart';
+import 'dart:async';
 
 class BomberController implements ViewObserver {
   final BomberModel model;
   final BombermanView view;
-
+  Timer? _gameTimer;
   BomberController(this.model, this.view);
 
   @override
@@ -14,29 +16,15 @@ class BomberController implements ViewObserver {
     model.wallGrid.generate();
     view.addObserver(this);
     view.start(); // run flutter
+
+    _startGameLoop();
   }
 
   @override
   void onMove(Dir direction) {
     if (model.gameOver) return;
 
-    switch (direction) {
-      case Dir.up:
-        model.player.moveUp(model.wallGrid, model.bombGrid);
-        break;
-      case Dir.left:
-        model.player.moveLeft(model.wallGrid, model.bombGrid);
-        break;
-      case Dir.down:
-        model.player.moveDown(model.wallGrid, model.bombGrid);
-        break;
-      case Dir.right:
-        model.player.moveRight(model.wallGrid, model.bombGrid);
-        break;
-    }
-
-    print("Pos:");
-    print([model.player.posX, model.player.posY]);
+    model.player.move(model.wallGrid, model.bombGrid, direction);
     view.updatePlayer(model.player.posX, model.player.posY, model.player.img);
   }
 
@@ -64,6 +52,17 @@ class BomberController implements ViewObserver {
   }
 
   @override
+  void onPlace() {
+    if (model.gameOver) return;
+    model.player.placeBomb(model.bombGrid);
+    view.drawBomb(
+      model.player.posX ~/ tileSize,
+      model.player.posY ~/ tileSize,
+      'bomb1.png',
+    );
+  }
+
+  @override
   Block getBlockAt(int row, int col) {
     Block block = model.bombGrid.blocks[row][col];
     if (block is FloorBlock) {
@@ -71,14 +70,28 @@ class BomberController implements ViewObserver {
     }
     return block;
   }
+
+  void _startGameLoop() {
+    _gameTimer = Timer.periodic(
+      const Duration(milliseconds: 100),
+      (_) => _update(),
+    );
+  }
+
+  void _update() {
+    if (model.gameOver) {
+      print("GAMEOVER!!!!");
+      return;
+    }
+    List<String> bombs = ['bomb1.png', 'bomb2.png', 'bomb3.png'];
+    model.updateObjects();
+    for (Bomb bomb in model.player.bombs) {
+      view.addTile(bomb.row, bomb.col, 'floor_block.png');
+      view.drawBomb(bomb.row, bomb.col, bombs[bomb.frame]);
+    }
+  }
 }
-  // @override
-  // void onPlace() {
-  //   if (model.gameOver || model.bombActive) return;
-    
-  //   model.player.placeBomb(model.bombGrid);
-  //   view.state.refresh();
-  // }
+
 
   // @override
   // void update() {

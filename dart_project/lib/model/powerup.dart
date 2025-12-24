@@ -6,15 +6,15 @@ abstract class Powerup extends FloorBlock {
   Powerup();
 
   @override
-  bool onEnter(Player player){
+  bool onEnter(Player player) {
     modifyPlayer(player);
     return true;
   }
-  
+
   void modifyPlayer(Player player);
 }
 
-class FireUp extends Powerup{
+class FireUp extends Powerup {
   FireUp();
 
   @override
@@ -23,7 +23,7 @@ class FireUp extends Powerup{
   }
 }
 
-class BombUp extends Powerup{
+class BombUp extends Powerup {
   BombUp();
 
   @override
@@ -32,7 +32,7 @@ class BombUp extends Powerup{
   }
 }
 
-class SpeedUp extends Powerup{
+class SpeedUp extends Powerup {
   SpeedUp();
 
   @override
