@@ -19,8 +19,9 @@ module MyLib (
 ) where
 
 import Data.List (find)
+--import Data.Maybe (catMaybes)
 import System.Random (StdGen, mkStdGen, random)
-import Control.Monad.State (State, state, evalState, get, put)
+import Control.Monad.State (State, state, evalState, get, put, modify)
 
 type Id = Int
 type Cell = (Int, Int)
@@ -46,7 +47,6 @@ data GridObject
   = HardBlock
   | SoftBlock
   | Floor
-  | BombedFloor Bomb
   | PoweredFloor PowerUp
   deriving (Show, Eq)
 
@@ -57,18 +57,20 @@ data PowerUp
   deriving (Show, Eq)
 
 data Bomb = Bomb {
+  owner :: !Id,   -- id of bomberman
   cell :: Cell,
   range :: Int,
-  fuse :: Tick    -- remaining time before explosion
+  fuse :: Tick,   -- remaining time before explosion
+  blast :: Tick   -- remaining time after explosion
 } deriving (Show, Eq)
 
 data Bomberman = Bomberman {
   id :: !Id,
+  isDefeated :: Bool,
   position :: Vec2,   -- anchored top-left of collision box
   speed :: Int,       -- per tick
-  bombs :: [Bomb],
   maxBombs :: Int,
-  bombRange :: Int        -- bomb range in tiles
+  bombRange :: Int    -- bomb range in tiles
 } deriving (Show, Eq)
 
 data BombermanGame = BombermanGame {
@@ -76,6 +78,7 @@ data BombermanGame = BombermanGame {
   cellSize :: Int,
   grid :: Grid,
   players :: [Bomberman],
+  bombs :: [Bomb],
   ticksPerSec :: Tick
 } deriving (Show, Eq)
 
@@ -87,7 +90,8 @@ makeBombermanGame = BombermanGame {
   players = [
     spawnPlayer 1 (1,1) 
   ],
-  ticksPerSec = 4
+  bombs = [],
+  ticksPerSec = 8
 } 
   where
     cellSize = 16
@@ -122,12 +126,12 @@ makeBombermanGame = BombermanGame {
     spawnPlayer :: Id -> Cell -> Bomberman
     spawnPlayer bid (r, c) = Bomberman {
       id = bid,
+      isDefeated = False,
       position = Vec2 {
         x = cellSize*c,
         y = cellSize*r
       },
       speed = 4,
-      bombs = [],
       maxBombs = 1,
       bombRange = 1
     }
@@ -148,10 +152,33 @@ updateAt transform idx ls = go 0 ls
       | idx == i = transform x : xs
       | otherwise = x : go (i+1) xs
 
+-- update tick
 update :: State BombermanGame ()
 update = do
   game <- get
-  put game
+  mapM_ updateBomb game.bombs
+  where
+    updateBomb :: Bomb -> State BombermanGame ()
+    updateBomb bomb = do
+      game <- get
+      if 0 < bomb.fuse then do
+        let 
+          bomb' = bomb {fuse = bomb.fuse - 1}
+        modify $ \game' -> game' {bombs = updateIf (\_ -> bomb') (== bomb) game.bombs}
+        if bomb'.fuse <= 0 then do
+          explodeBomb bomb
+        else do
+          pure ()
+      else if 0 < bomb.blast then do
+        let 
+          bomb' = bomb {blast = bomb.blast - 1}
+        modify $ \game' -> game' {bombs = updateIf (\_ -> bomb') (== bomb) game.bombs}
+        if bomb'.blast <= 0 then do
+          modify $ \game' -> game' {bombs = filter (/= bomb') game'.bombs}
+        else do
+          pure ()
+      else do
+        pure ()
 
 -- GridObjects in collision with gridbox anchored at top left corner
 getObjs :: BombermanGame -> Vec2 -> [GridObject]
@@ -171,20 +198,20 @@ collideCell player (r,c) = do
   case (game.grid.objs !! r) !! c of 
     PoweredFloor pup -> do
       let
-        updateBomber b = case pup of
-          FireUp -> b {bombRange = b.bombRange + 1}
-          BombUp -> b {maxBombs = b.maxBombs + 1}
-          SpeedUp -> b {speed = b.speed + 2}
+        player' = case pup of
+          FireUp -> player {bombRange = player.bombRange + 1}
+          BombUp -> player {maxBombs = player.maxBombs + 1}
+          SpeedUp -> player {speed = player.speed + 2}
       put game {
         grid = game.grid {objs = updateAt (updateAt (\_ -> Floor) c) r game.grid.objs},
-        players = updateIf updateBomber (\b -> b.id == player.id) game.players
-        }      
+        players = updateIf (\_ -> player') (== player) game.players
+        }
     _ -> pure ()
 
 movePlayer ::  Id -> Direction -> State BombermanGame ()
 movePlayer bid dir = do
-  game <- get 
-  case find (\b -> b.id == bid) game.players of 
+  game <- get
+  case find (\b -> b.id == bid) game.players of
     Nothing -> pure ()
     Just player -> do
       let 
@@ -194,35 +221,34 @@ movePlayer bid dir = do
           West -> oldPos {x = oldPos.x - player.speed}
           East -> oldPos {x = oldPos.x + player.speed}
           South -> oldPos {y = oldPos.y + player.speed}
-        
-        objsAtNew = getObjs game newPos
-      
-      if all (`elem` [Floor]) (getObjs game oldPos) then do
-        if all (\obj -> case obj of 
+
+        cell x y = (y `div` game.cellSize, x `div` game.cellSize)
+
+        cells :: Vec2 -> [Cell]
+        cells pos = [
+          cell (pos.x) (pos.y),
+          cell (pos.x + game.cellSize - 1) (pos.y),
+          cell (pos.x) (pos.y + game.cellSize - 1),
+          cell (pos.x + game.cellSize - 1) (pos.y + game.cellSize - 1)
+          ]
+
+        player' = player {position = newPos}
+                
+        walkable obj = case obj of 
           Floor -> True
-          PoweredFloor _ -> True
+          PoweredFloor _ ->  True
           _ -> False
-          ) objsAtNew then do
-          let 
-            cell x y = (y `div` game.cellSize, x `div` game.cellSize)
-            cells = [
-              cell (player.position.x) (player.position.y),
-              cell (player.position.x + game.cellSize - 1) (player.position.y),
-              cell (player.position.x) (player.position.y + game.cellSize - 1),
-              cell (player.position.x + game.cellSize - 1) (player.position.y + game.cellSize - 1)
-              ]
-          put game {players = updateIf (\p -> p {position = newPos}) (\b -> b.id == bid) game.players}
-          mapM_ (collideCell player) cells
-        else
+
+        collidedBombs :: Vec2 -> [Bomb]
+        collidedBombs pos =  filter (\b -> b.cell `elem` (cells pos)) game.bombs
+        
+      if all walkable (getObjs game newPos) then do
+        if length (collidedBombs newPos) == 0 || collidedBombs oldPos == collidedBombs newPos then do
+          put game {players = updateIf (\_ -> player') (== player) game.players}
+          mapM_ (collideCell player') (cells newPos)
+        else do
           pure ()
-      else if all (\obj -> case obj of 
-        Floor -> True
-        PoweredFloor _ -> True
-        BombedFloor bomb -> bomb `elem` player.bombs  -- allow movement after bomb placement
-        _ -> False
-        ) objsAtNew then do
-        put game {players = updateIf (\p -> p {position = newPos}) (\b -> b.id == bid) game.players}
-      else
+      else do
         pure ()
 
 spawnBomb :: Id -> State BombermanGame ()
@@ -237,26 +263,17 @@ spawnBomb bid = do
         c = (bomber.position.x + (game.cellSize `div` 2)) `div` game.cellSize
 
         bomb = Bomb {
-          cell = (r, c),
+          owner = bomber.id,
+          cell = (r,c),
           range = bomber.bombRange,
-          fuse = game.ticksPerSec
+          fuse = game.ticksPerSec,
+          blast = game.ticksPerSec
         }
 
-        grid' = game.grid {objs = updateAt (updateAt (\_ -> BombedFloor bomb) c) r game.grid.objs}
-        players' = updateIf (\p -> p {bombs = p.bombs <> [bomb]}) (\b -> b.id == bid) game.players
-      if length bomber.bombs < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor then 
-        put game {grid = grid', players = players'}
+      if length (filter (\b -> b.owner == bomber.id) game.bombs) < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor then 
+        put game {bombs = game.bombs <> [bomb]}
       else
         pure ()
-
-explodeCell :: Cell -> State BombermanGame ()
-explodeCell (r,c) = do
-  game <- get
-  case (game.grid.objs !! r) !! c of
-    HardBlock -> pure ()
-    BombedFloor bomb -> explodeBomb bomb
-    _ -> do
-      put game {grid = game.grid {objs = updateAt (updateAt (\_ -> Floor) c) r game.grid.objs}}
 
 explodeBomb :: Bomb -> State BombermanGame ()
 explodeBomb bomb = do
@@ -273,8 +290,22 @@ explodeBomb bomb = do
     ray (dr, dc) = takeWhile explodable [(r+i*dr,c+i*dc) | i <- [1..bomb.range]]
 
     cells = (r,c) : concatMap ray drdc
-  put game {  -- remove bomb data first before chaining bombs
-    grid = game.grid {objs = updateAt (updateAt (\_ -> Floor) c) r game.grid.objs},
-    players = updateIf (\p -> p {bombs = filter (/= bomb) p.bombs}) (\p -> bomb `elem` p.bombs) game.players
-    }
   mapM_ explodeCell cells
+  where
+    explodeCell :: Cell -> State BombermanGame ()
+    explodeCell (r,c) = do
+      game <- get
+      case (game.grid.objs !! r) !! c of
+        HardBlock -> pure ()
+        _ -> do
+          put game {grid = game.grid {objs = updateAt (updateAt (\_ -> Floor) c) r game.grid.objs}}
+      
+      mapM_ goBombs game.bombs
+      where
+        goBombs b = do
+          if b == bomb then do
+            pure ()
+          else if b.cell == (r,c) then do
+            explodeBomb b
+          else do
+            pure ()
