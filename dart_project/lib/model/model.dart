@@ -17,10 +17,10 @@ class BomberModel {
     if (gameOver) return;
 
     secondsLeft--;
-    if (secondsLeft <= 0) {
-      gameOver = true;
-      return;
-    }
+    // if (secondsLeft <= 0) {
+    //   gameOver = true;
+    //   return;
+    // }
 
     // final List<Bomb> bombsToExplode = [];
 
@@ -36,6 +36,8 @@ class BomberModel {
     //     }
     //   }
     // }
+
+    print('${player.v}, ${player.bombLimit}, ${player.bombRadius}');
     for (Bomb bomb in player.bombs) {
       if (bomb.timeDetonation % 3 == 0) {
         bomb.frame = (bomb.frame + 1) % 3;
@@ -51,7 +53,7 @@ class BomberModel {
       bomb.explode(wallGrid, bombGrid, powerups);
       player.bombPlaced--;
     }
-    
+
     player.bombsToExplode = [];
 
     for (int r = 0; r < gridRows; r++) {
@@ -60,6 +62,12 @@ class BomberModel {
         if (block is Explosion) {
           block.timeLeft--;
           if (block.timeLeft <= 0) {
+            bombGrid.blocks[r][c] = FloorBlock();
+          }
+        }
+
+        if (block is Powerup) {
+          if (block.consumed) {
             bombGrid.blocks[r][c] = FloorBlock();
           }
         }

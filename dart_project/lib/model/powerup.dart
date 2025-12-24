@@ -3,11 +3,13 @@ import 'package:dart_project/common.dart';
 typedef PowerupCreator = Powerup Function();
 
 abstract class Powerup extends FloorBlock {
+  bool consumed = false;
   Powerup();
 
   @override
   bool onEnter(Player player) {
     modifyPlayer(player);
+    consumed = true;
     return true;
   }
 
@@ -19,7 +21,7 @@ class FireUp extends Powerup {
 
   @override
   void modifyPlayer(Player player) {
-    player.bombRadius++;
+    if (!consumed) player.bombRadius++;
   }
 }
 
@@ -28,7 +30,7 @@ class BombUp extends Powerup {
 
   @override
   void modifyPlayer(Player player) {
-    player.bombLimit++;
+    if (!consumed) player.bombLimit++;
   }
 }
 
@@ -37,6 +39,6 @@ class SpeedUp extends Powerup {
 
   @override
   void modifyPlayer(Player player) {
-    player.v += 0.5;
+    if (!consumed) player.v += 0.5;
   }
 }
