@@ -13,6 +13,7 @@ printGame game = do
   mapM_ print game.grid.objs
   print game.players
   print game.bombs
+  print game.explosions
 
 main :: IO ()
 main = do
@@ -28,14 +29,13 @@ gameLoop = do
 
   c <- liftIO getChar
   case c of 
-    'w' -> put $ execState (movePlayer 1 North) game
-    'a' -> put $ execState (movePlayer 1 West) game
-    's' -> put $ execState (movePlayer 1 South) game
-    'd' -> put $ execState (movePlayer 1 East) game
-    ' ' -> put $ execState (spawnBomb 1) game
+    'w' -> modify $ execState (movePlayer 1 North)
+    'a' -> modify $ execState (movePlayer 1 West)
+    's' -> modify $ execState (movePlayer 1 South)
+    'd' -> modify $ execState (movePlayer 1 East)
+    ' ' -> modify $ execState (spawnBomb 1)
     _ ->  liftIO $ print c
 
   -- Update game by one tick
-  game <- get
-  put $ execState update game
+  modify $ execState update
   gameLoop 
