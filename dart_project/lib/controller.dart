@@ -54,12 +54,13 @@ class BomberController implements ViewObserver {
   @override
   void onPlace() {
     if (model.gameOver) return;
-    model.player.placeBomb(model.bombGrid);
-    view.drawBomb(
-      model.player.posX ~/ tileSize,
-      model.player.posY ~/ tileSize,
-      'bomb1.png',
-    );
+    if (model.player.placeBomb(model.bombGrid)) {
+      view.drawBomb(
+        model.player.posX ~/ tileSize,
+        model.player.posY ~/ tileSize,
+        'bomb1.png',
+      );
+    }
   }
 
   @override

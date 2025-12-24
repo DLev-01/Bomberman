@@ -115,21 +115,24 @@ class Player {
     }
   }
 
-  void placeBomb(Grid bg) {
+  bool placeBomb(Grid bg) {
     List<int> pos = convertToGrid(x, y);
     int r = pos[0], c = pos[1];
     Bomb bomb = NormalBomb(r, c, bombRadius);
+    
     if (bombPlaced < bombLimit && bg.blocks[r][c] is FloorBlock) {
       bg.blocks[r][c] = bomb;
       bombs.add(bomb);
       bombPlaced++;
+      return true;
     }
+    return false;
   }
 
   void updateBombCollision() {
     for (Bomb bomb in bombs) {
       if (!isBombColliding(bomb)) {
-        print(['bomb', bomb.row, bomb.col, x, y]);
+        // print(['bomb', bomb.row, bomb.col, x, y]);
         // bomb.setCollision();
       }
     }

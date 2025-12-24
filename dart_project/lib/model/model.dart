@@ -36,7 +36,6 @@ class BomberModel {
     //     }
     //   }
     // }
-
     for (Bomb bomb in player.bombs) {
       if (bomb.timeDetonation % 3 == 0) {
         bomb.frame = (bomb.frame + 1) % 3;
@@ -48,9 +47,12 @@ class BomberModel {
     }
 
     for (final bomb in player.bombsToExplode) {
+      player.bombs.remove(bomb);
       bomb.explode(wallGrid, bombGrid, powerups);
       player.bombPlaced--;
     }
+    
+    player.bombsToExplode = [];
 
     for (int r = 0; r < gridRows; r++) {
       for (int c = 0; c < gridCols; c++) {
@@ -69,7 +71,7 @@ class BomberModel {
 
   void _checkPlayerDeath() {
     final pos = player.convertToGrid(player.x, player.y);
-    print([player.x, player.y, pos]);
+    // print([player.x, player.y, pos]);
     if (bombGrid.blocks[pos[0]][pos[1]] is Explosion) {
       player.die();
       gameOver = true;
