@@ -6,10 +6,12 @@ module Main (main) where
 
 import MyLib 
 import System.IO
+import Data.List (find)
 import Control.Monad.State
 
 printGame :: BombermanGame -> IO ()
 printGame game = do
+  print game.timer
   mapM_ print game.grid.objs
   print game.players
   print game.bombs
@@ -38,4 +40,18 @@ gameLoop = do
 
   -- Update game by one tick
   modify $ execState update
-  gameLoop 
+
+  p1 <- player1
+  case p1 of 
+    Nothing -> pure ()
+    Just player -> do
+      done <- gets (.isGameDone)
+      if player.isDefeated || done then do
+        liftIO $ print "GAMEOVER"
+        pure ()
+      else do
+        gameLoop
+  where
+    player1 = do
+      game <- get
+      pure (find (\p -> p.id == 1) game.players)
