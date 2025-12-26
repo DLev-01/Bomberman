@@ -20,6 +20,7 @@ module Bomberman (
 ) where
 
 import Data.List (find)
+import GHC.Generics (Generic)
 import System.Random (StdGen, mkStdGen, random)
 import Control.Monad (when)
 import Control.Monad.State (State, state, evalState, get, gets, modify)
@@ -29,46 +30,46 @@ type Cell = (Int, Int)
 type Tick = Int   -- time unit
 
 data Vec2 = Vec2 { x :: !Int, y :: !Int }
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic)
 
 data Direction
   = North
   | West
   | East
   | South
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic)
 
 data Grid = Grid {
   rows :: !Int,
   cols :: !Int,
   objs :: ![[GridObject]]
-} deriving (Show, Eq)
+} deriving (Show, Eq, Generic)
 
 data GridObject
   = HardBlock
   | SoftBlock
   | Floor
   | PoweredFloor PowerUp
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic)
 
 data PowerUp
   = FireUp
   | BombUp
   | SpeedUp
-  deriving (Show, Eq, Enum, Bounded)
+  deriving (Show, Eq, Generic, Enum, Bounded)
 
 data Bomb = Bomb {
   owner :: !Id,   -- id of bomberman
   cell :: Cell,
   range :: Int,
   fuse :: Tick    -- remaining time before explosion
-} deriving (Show, Eq)
+} deriving (Show, Eq, Generic)
 
 data Explosion = Explosion {
   cell :: Cell,
   ogBomb :: Cell,   -- cell of triggering bomb
   duration :: Tick  -- remaining time
-} deriving (Show, Eq)
+} deriving (Show, Eq, Generic)
 
 data Bomberman = Bomberman {
   id :: !Id,
@@ -77,7 +78,7 @@ data Bomberman = Bomberman {
   speed :: Int,       -- per tick
   maxBombs :: Int,
   bombRange :: Int    -- bomb range in tiles
-} deriving (Show, Eq)
+} deriving (Show, Eq, Generic)
 
 data BombermanGame = BombermanGame {
   isGameDone :: Bool,
