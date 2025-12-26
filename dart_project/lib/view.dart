@@ -35,14 +35,29 @@ class BombermanView {
     _game?.updatePlayer(x, y, img);
   }
 
-  void addTile(int x, int y, String sprite) async {
-    Sprite tileType = await Sprite.load(sprite);
-    _game?.addTile(x, y, tileType);
+  void addSoftBlock(int x, int y) async {
+    Sprite softBlock = await Sprite.load("s_block.png");
+    _game?.addObject(x, y, softBlock);
   }
 
-  void drawBomb(int x, int y, String img) async {
-    Sprite bomb = await Sprite.load(img);
-    _game?.drawBomb(x, y, bomb);
+  void addHardBlock(int x, int y) async {
+    Sprite softBlock = await Sprite.load("hard_block.png");
+    _game?.addObject(x, y, softBlock);
+  }
+
+  void addFloorBlock(int x, int y) async {
+    Sprite softBlock = await Sprite.load("floor_block.png");
+    _game?.addObject(x, y, softBlock);
+  }
+
+  void addBomb(int x, int y, {int index = 0}) async {
+    Sprite bomb = await Sprite.load(animationFrames['bomb']![index]);
+    _game?.addObject(x, y, bomb);
+  }
+
+  void drawExplosion(int x, int y, {int index = 0}) async {
+    Sprite explosion = await Sprite.load(animationFrames['explosion']![index]);
+    _game?.addObject(x, y, explosion);
   }
 }
 
@@ -55,12 +70,8 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
     (world as MyWorld).updatePlayer(x, y, img);
   }
 
-  void addTile(int x, int y, Sprite sprite) {
-    (world as MyWorld).addTile(x, y, sprite);
-  }
-
-  void drawBomb(int x, int y, Sprite sprite) {
-    (world as MyWorld).drawBomb(x, y, sprite);
+  void addObject(int x, int y, Sprite sprite) {
+    (world as MyWorld).addObject(x, y, sprite);
   }
 
   @override
@@ -87,19 +98,9 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     add(user);
   }
 
-  void addTile(int x, int y, Sprite sprite) {
+  void addObject(int x, int y, Sprite sprite) {
     add(
-      Tile(
-        position: Vector2(y * tileSize, x * tileSize),
-        size: Vector2.all(tileSize),
-        sprite: sprite,
-      ),
-    );
-  }
-
-  void drawBomb(int x, int y, Sprite sprite) {
-    add(
-      BombSprite(
+      BlockSprite(
         position: Vector2(y * tileSize, x * tileSize),
         size: Vector2.all(tileSize),
         sprite: sprite,
@@ -112,16 +113,8 @@ class MyWorld extends World with HasGameReference<BomberGame> {
   }
 }
 
-class BombSprite extends SpriteComponent {
-  BombSprite({
-    required Vector2 position,
-    required Vector2 size,
-    required Sprite sprite,
-  }) : super(position: position, size: size, sprite: sprite);
-}
-
-class Tile extends SpriteComponent {
-  Tile({
+class BlockSprite extends SpriteComponent {
+  BlockSprite({
     required Vector2 position,
     required Vector2 size,
     required Sprite sprite,

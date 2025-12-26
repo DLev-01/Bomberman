@@ -4,21 +4,29 @@ import 'package:dart_project/common.dart';
 import 'package:dart_project/model/powerup.dart';
 
 abstract class Bomb implements Block {
-  final int row;
-  final int col;
-  int radius;
-  int timeDetonation = 21;
+  final int _row;
+  final int _col;
+  int _radius;
+  int _timeDetonation = 21;
   int frame = 0;
   bool _collidable =
       false; // cant collide when placed initially (di makakawala player otherwise)
 
-  Bomb(this.row, this.col, this.radius);
+  Bomb(this._row, this._col, this._radius);
 
   @override
   bool onEnter(Player player) => !_collidable;
 
   void setCollision() {
     _collidable = true;
+  }
+
+  void decrTime() {
+    _timeDetonation--;
+  }
+
+  void setRadius(int r) {
+    _radius = r;
   }
 
   void explode(Grid wallGrid, Grid bombGrid, List<PowerupCreator> powerups);
@@ -29,6 +37,12 @@ abstract class Bomb implements Block {
     Grid bombGrid,
     List<PowerupCreator> powerups,
   );
+
+  int get row => _row;
+  int get col => _col;
+  int get radius => _radius;
+  int get timeDetonation => _timeDetonation;
+  bool get collidable => _collidable;
 }
 
 class NormalBomb extends Bomb {
@@ -36,30 +50,30 @@ class NormalBomb extends Bomb {
 
   @override
   void explode(Grid wallGrid, Grid bombGrid, List<PowerupCreator> powerups) {
-    explodeCell(row, col, wallGrid, bombGrid, powerups);
+    explodeCell(_row, _col, wallGrid, bombGrid, powerups);
 
-    for (int i = 1; i <= radius; i++) {
-      int r = row - i;
+    for (int i = 1; i <= _radius; i++) {
+      int r = _row - i;
       if (r < 0) break;
-      if (!explodeCell(r, col, wallGrid, bombGrid, powerups)) break;
+      if (!explodeCell(r, _col, wallGrid, bombGrid, powerups)) break;
     }
 
-    for (int i = 1; i <= radius; i++) {
-      int r = row + i;
+    for (int i = 1; i <= _radius; i++) {
+      int r = _row + i;
       if (r >= gridRows) break;
-      if (!explodeCell(r, col, wallGrid, bombGrid, powerups)) break;
+      if (!explodeCell(r, _col, wallGrid, bombGrid, powerups)) break;
     }
 
-    for (int i = 1; i <= radius; i++) {
-      int c = col - i;
+    for (int i = 1; i <= _radius; i++) {
+      int c = _col - i;
       if (c < 0) break;
-      if (!explodeCell(row, c, wallGrid, bombGrid, powerups)) break;
+      if (!explodeCell(_row, c, wallGrid, bombGrid, powerups)) break;
     }
 
-    for (int i = 1; i <= radius; i++) {
-      int c = col + i;
+    for (int i = 1; i <= _radius; i++) {
+      int c = _col + i;
       if (c >= gridCols) break;
-      if (!explodeCell(row, c, wallGrid, bombGrid, powerups)) break;
+      if (!explodeCell(_row, c, wallGrid, bombGrid, powerups)) break;
     }
   }
 
@@ -85,7 +99,7 @@ class NormalBomb extends Bomb {
 
     final b = bombGrid.blocks[r][c];
     if (b is Bomb) {
-      b.timeDetonation = 0;
+      b._timeDetonation = 0;
     }
 
     bombGrid.blocks[r][c] = Explosion();

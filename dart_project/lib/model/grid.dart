@@ -17,6 +17,10 @@ abstract class Grid {
     }
   }
 
+  Block getBlockAt(int i, int j) {
+    return blocks[i][j];
+  }
+
   void generate();
 }
 

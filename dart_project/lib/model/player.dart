@@ -86,31 +86,31 @@ class Player {
   String getSpriteImg(Dir currDir, int index) {
     switch (currDir) {
       case Dir.up:
-        return animationFrames['p1']!['back']![animationIndex];
+        return playerAnimationFrames['p1']!['back']![animationIndex];
       case Dir.down:
-        return animationFrames['p1']!['front']![animationIndex];
+        return playerAnimationFrames['p1']!['front']![animationIndex];
 
       case Dir.left:
-        return animationFrames['p1']!['left']![animationIndex];
+        return playerAnimationFrames['p1']!['left']![animationIndex];
 
       case Dir.right:
-        return animationFrames['p1']!['right']![animationIndex];
+        return playerAnimationFrames['p1']!['right']![animationIndex];
     }
   }
 
   void stopPlayer() {
     switch (lastDir) {
       case Dir.up:
-        spriteImg = animationFrames['p1']!['back']![0];
+        spriteImg = playerAnimationFrames['p1']!['back']![0];
         break;
       case Dir.down:
-        spriteImg = animationFrames['p1']!['front']![0];
+        spriteImg = playerAnimationFrames['p1']!['front']![0];
         break;
       case Dir.left:
-        spriteImg = animationFrames['p1']!['left']![0];
+        spriteImg = playerAnimationFrames['p1']!['left']![0];
         break;
       case Dir.right:
-        spriteImg = animationFrames['p1']!['right']![0];
+        spriteImg = playerAnimationFrames['p1']!['right']![0];
         break;
     }
   }
@@ -119,7 +119,7 @@ class Player {
     List<int> pos = convertToGrid(x, y);
     int r = pos[0], c = pos[1];
     Bomb bomb = NormalBomb(r, c, bombRadius);
-    
+
     if (bombPlaced < bombLimit && bg.blocks[r][c] is FloorBlock) {
       bg.blocks[r][c] = bomb;
       bombs.add(bomb);

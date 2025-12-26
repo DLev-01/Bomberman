@@ -6,70 +6,81 @@ import 'package:dart_project/observer.dart';
 import 'dart:async';
 
 class BomberController implements ViewObserver {
-  final BomberModel model;
-  final BombermanView view;
+  final BomberModel _model;
+  final BombermanView _view;
   Timer? _gameTimer;
-  BomberController(this.model, this.view);
+  BomberController(this._model, this._view);
 
   @override
   void start() {
-    model.wallGrid.generate();
-    view.addObserver(this);
-    view.start(); // run flutter
+    _model.wallGrid.generate();
+    _view.addObserver(this);
+    _view.start(); // run flutter
 
     _startGameLoop();
   }
 
   @override
   void onMove(Dir direction) {
-    if (model.gameOver) return;
+    if (_model.gameOver) return;
 
-    model.player.move(model.wallGrid, model.bombGrid, direction);
-    view.updatePlayer(model.player.posX, model.player.posY, model.player.img);
+    _model.player.move(_model.wallGrid, _model.bombGrid, direction);
+    _view.updatePlayer(
+      _model.player.posX,
+      _model.player.posY,
+      _model.player.img,
+    );
   }
 
   @override
   void onStop() {
-    if (model.gameOver) return;
-    model.player.stopPlayer();
-    view.updatePlayer(model.player.posX, model.player.posY, model.player.img);
+    if (_model.gameOver) return;
+    _model.player.stopPlayer();
+    _view.updatePlayer(
+      _model.player.posX,
+      _model.player.posY,
+      _model.player.img,
+    );
   }
 
   @override
   void initGrid() {
-    for (int i = 0; i < model.gridRows; i++) {
-      for (int j = 0; j < model.gridCols; j++) {
-        Block block = getBlockAt(i, j);
-        if (block is FloorBlock) {
-          view.addTile(i, j, 'floor_block.png');
-        } else if (block is HardBlock) {
-          view.addTile(i, j, 'hard_block.png');
-        } else if (block is SoftBlock) {
-          view.addTile(i, j, 's_block.png');
-        }
+    for (int i = 0; i < _model.gridRows; i++) {
+      for (int j = 0; j < _model.gridCols; j++) {
+        addMainGridBlock(i, j);
       }
     }
   }
 
   @override
   void onPlace() {
-    if (model.gameOver) return;
-    if (model.player.placeBomb(model.bombGrid)) {
-      view.drawBomb(
-        model.player.posX ~/ tileSize,
-        model.player.posY ~/ tileSize,
-        'bomb1.png',
+    if (_model.gameOver) return;
+    if (_model.player.placeBomb(_model.bombGrid)) {
+      _view.addBomb(
+        _model.player.posX ~/ tileSize,
+        _model.player.posY ~/ tileSize,
       );
     }
   }
 
   @override
   Block getBlockAt(int row, int col) {
-    Block block = model.bombGrid.blocks[row][col];
+    Block block = _model.bombGrid.blocks[row][col];
     if (block is FloorBlock) {
-      block = model.wallGrid.blocks[row][col];
+      block = _model.wallGrid.blocks[row][col];
     }
     return block;
+  }
+
+  void addMainGridBlock(int i, int j) {
+    Block block = _model.wallGrid.getBlockAt(i, j);
+    if (block is FloorBlock) {
+      _view.addFloorBlock(i, j);
+    } else if (block is SoftBlock) {
+      _view.addSoftBlock(i, j);
+    } else if (block is HardBlock) {
+      _view.addHardBlock(i, j);
+    }
   }
 
   void _startGameLoop() {
@@ -79,16 +90,41 @@ class BomberController implements ViewObserver {
     );
   }
 
+  // controller only functions
   void _update() {
-    if (model.gameOver) {
+    if (_model.gameOver) {
       print("GAMEOVER!!!!");
       return;
     }
     List<String> bombs = ['bomb1.png', 'bomb2.png', 'bomb3.png'];
-    model.updateObjects();
-    for (Bomb bomb in model.player.bombs) {
-      view.addTile(bomb.row, bomb.col, 'floor_block.png');
-      view.drawBomb(bomb.row, bomb.col, bombs[bomb.frame]);
+    _model.updateObjects();
+
+    for (int i = 0; i < _model.bombGrid.gridRows; i++) {
+      for (int j = 0; j < _model.bombGrid.gridCols; j++) {
+        Block block = _model.bombGrid.getBlockAt(i, j);
+        if (block is Bomb) {
+          _view.addFloorBlock(i, j);
+          _view.addBomb(i, j);
+        } else if (block is Explosion) {
+          _view.drawExplosion(i, j, 's_block_destroyed6.png');
+        }
+      }
+    }
+
+    print("GRID BLOCKS:");
+    for (int i = 0; i < _model.bombGrid.gridRows; i++) {
+      List<String> row = [];
+      for (int j = 0; j < _model.bombGrid.gridCols; j++) {
+        Block block = _model.bombGrid.getBlockAt(i, j);
+        if (block is Bomb) {
+          row.add("Bomb");
+        } else if (block is Explosion) {
+          row.add("Explosion");
+        } else {
+          row.add("Floor");
+        }
+      }
+      print(row);
     }
   }
 }
@@ -96,13 +132,13 @@ class BomberController implements ViewObserver {
 
   // @override
   // void update() {
-  //   model.update();
+  //   _model.update();
   //   view.state.refresh();
   // }
 
   // @override
   // List<int> getPlayerGridPos() {
-  //   return model.player.convertToGrid(model.player.x, model.player.y);
+  //   return _model.player.convertToGrid(model.player.x, model.player.y);
   // }
 
 

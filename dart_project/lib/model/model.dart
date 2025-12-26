@@ -42,7 +42,7 @@ class BomberModel {
       if (bomb.timeDetonation % 3 == 0) {
         bomb.frame = (bomb.frame + 1) % 3;
       }
-      bomb.timeDetonation--;
+      bomb.decrTime();
       if (bomb.timeDetonation <= 0) {
         player.bombsToExplode.add(bomb);
       }

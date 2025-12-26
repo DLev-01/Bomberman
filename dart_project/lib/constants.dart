@@ -2,7 +2,7 @@ const int gridRows = 13;
 const int gridCols = 15;
 const double tileSize = 32.0;
 
-const Map<String, Map<String, List<String>>> animationFrames = {
+const Map<String, Map<String, List<String>>> playerAnimationFrames = {
   'p1': {
     'front': ['p1_front.png', 'p1_front1.png', 'p1_front2.png'],
     'back': ['p1_back.png', 'p1_back1.png', 'p1_back2.png'],
@@ -27,4 +27,17 @@ const Map<String, Map<String, List<String>>> animationFrames = {
     'left': ['p4_left.png', 'p4_left1.png', 'p4_left2.png'],
     'right': ['p4_right.png', 'p4_right1.png', 'p4_right2.png'],
   },
+};
+
+const Map<String, List<String>> animationFrames = {
+  'bomb': ['bomb1.png', 'bomb2.png', 'bomb3.png'],
+  'explosion': ['explosion.png'],
+  'soft_block': [
+    's_block_destroyed1.png',
+    's_block_destroyed2.png',
+    's_block_destroyed3.png',
+    's_block_destroyed4.png',
+    's_block_destroyed5.png',
+    's_block_destroyed6.png',
+  ],
 };
