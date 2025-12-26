@@ -19,7 +19,7 @@ import Control.Monad.IO.Class (liftIO)
 import Control.Concurrent (threadDelay)
 import Language.Javascript.JSaddle (eval, liftJSM)
 
-import MyLib
+import Bomberman
 
 deriving instance Generic Direction
 deriving instance Generic Vec2

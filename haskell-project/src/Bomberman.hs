@@ -3,7 +3,7 @@
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE NoFieldSelectors #-}
 
-module MyLib (
+module Bomberman (
   Vec2(..),
   Direction(..),
   Grid(..),
