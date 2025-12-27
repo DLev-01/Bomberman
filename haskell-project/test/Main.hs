@@ -4,7 +4,7 @@
 
 module Main (main) where
 
-import Bomberman 
+import Bomberman
 import System.IO
 import Data.List (find)
 import Control.Monad.State
