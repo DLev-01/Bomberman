@@ -1,5 +1,5 @@
 import 'package:dart_project/constants.dart';
-import 'package:dart_project/model/model.dart';
+import 'package:dart_project/server/model/model.dart';
 import 'package:dart_project/view.dart';
 import 'package:dart_project/common.dart';
 import 'package:dart_project/observer.dart';
@@ -22,25 +22,31 @@ class BomberController implements ViewObserver {
 
   @override
   void onMove(Dir direction) {
-    if (_model.gameOver) return;
+    if (_model.isGameDone) return;
 
-    _model.player.move(_model.wallGrid, _model.bombGrid, direction);
-    _view.updatePlayer(
-      _model.player.posX,
-      _model.player.posY,
-      _model.player.img,
-    );
+
+    for (Player player in _model.players) {
+      player.move(_model.wallGrid, _model.bombGrid, direction);
+      _view.updatePlayer(
+        player.posX,
+        player.posY,
+        player.img,
+      );
+    }
   }
 
   @override
   void onStop() {
-    if (_model.gameOver) return;
-    _model.player.stopPlayer();
-    _view.updatePlayer(
-      _model.player.posX,
-      _model.player.posY,
-      _model.player.img,
-    );
+    if (_model.isGameDone) return;
+
+    for (Player player in _model.players) {
+      player.stopPlayer();
+      _view.updatePlayer(
+        player.posX,
+        player.posY,
+        player.img,
+      );
+    }
   }
 
   @override
@@ -54,12 +60,14 @@ class BomberController implements ViewObserver {
 
   @override
   void onPlace() {
-    if (_model.gameOver) return;
-    if (_model.player.placeBomb(_model.bombGrid)) {
-      _view.addBomb(
-        _model.player.posX ~/ tileSize,
-        _model.player.posY ~/ tileSize,
-      );
+    if (_model.isGameDone) return;
+    for (Player player in _model.players) {
+      if (player.placeBomb(_model.bombGrid)) {
+        _view.addBomb(
+          player.posX ~/ tileSize,
+          player.posY ~/ tileSize,
+        );
+      }
     }
   }
 
@@ -92,7 +100,7 @@ class BomberController implements ViewObserver {
 
   // controller only functions
   void _update() {
-    if (_model.gameOver) {
+    if (_model.isGameDone) {
       print("GAMEOVER!!!!");
       return;
     }
@@ -106,7 +114,7 @@ class BomberController implements ViewObserver {
           _view.addFloorBlock(i, j);
           _view.addBomb(i, j);
         } else if (block is Explosion) {
-          _view.drawExplosion(i, j, 's_block_destroyed6.png');
+          _view.drawExplosion(i, j);
         }
       }
     }

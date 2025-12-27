@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:dart_project/constants.dart';
 import 'package:dart_project/common.dart';
-import 'package:dart_project/model/powerup.dart';
+import 'package:dart_project/server/model/powerup.dart';
 
 abstract class Bomb implements Block {
   final int _row;
@@ -109,7 +109,6 @@ class NormalBomb extends Bomb {
 
 class Explosion implements Block {
   int timeLeft = 2;
-
   Explosion();
 
   @override
