@@ -3,7 +3,7 @@
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE NoFieldSelectors #-}
 
-module Bomberman (
+module Bomberman.Model (
   Vec2(..),
   Direction(..),
   Grid(..),
@@ -108,7 +108,7 @@ makeBombermanGame = BombermanGame {
     cellSize = 16
     softChance = 0.4
     seed = 67
-    ticksPerSec = 8
+    ticksPerSec = 87
     players = [
       spawnPlayer 1 (1,1) 
       ]
@@ -240,12 +240,13 @@ movePlayer bid dir = do
     Nothing -> pure ()
     Just player -> do
       let 
+        (dx, dy) = case dir of
+          North -> (0, -1)
+          West -> (-1, 0)
+          East -> (1, 0)
+          South -> (0, 1)
+
         oldPos = player.position
-        newPos = case dir of
-          North -> oldPos {y = oldPos.y - player.speed}
-          West -> oldPos {x = oldPos.x - player.speed}
-          East -> oldPos {x = oldPos.x + player.speed}
-          South -> oldPos {y = oldPos.y + player.speed}
 
         cell x y = (y `div` game.cellSize, x `div` game.cellSize)
 
@@ -264,11 +265,21 @@ movePlayer bid dir = do
 
         collidedBombs :: Vec2 -> [Bomb]
         collidedBombs pos =  filter (\b -> b.cell `elem` (cells pos)) game.bombs
+
+        ocb = collidedBombs oldPos
+
+        treadable pos =
+          all walkable (getObjs game pos)
+          && (null (collidedBombs pos) || ocb == collidedBombs pos)
         
-      when (not player.isDefeated && all walkable (getObjs game newPos)) $ do
-        when (length (collidedBombs newPos) == 0 || collidedBombs oldPos == collidedBombs newPos) $ do
-          modify $ \game' -> game' {players = updateIf (\p -> p {position = newPos}) (\p -> p.id == player.id) game'.players}
-          mapM_ collideCell (cells newPos)
+        treadPos pos = takeWhile treadable [pos{x = pos.x+i*dx, y = pos.y+i*dy} | i <- [1..player.speed]]
+        
+      when (not player.isDefeated) $ do
+        case reverse (treadPos oldPos) of
+          [] -> pure ()
+          (newPos:_) -> do
+            modify $ \game' -> game' {players = updateIf (\p -> p {position = newPos}) (\p -> p.id == player.id) game'.players}
+            mapM_ collideCell (cells newPos)
   where
     collideCell :: Cell -> State BombermanGame ()
     collideCell (r,c) = do

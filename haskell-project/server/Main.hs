@@ -1,12 +1,6 @@
-{-# LANGUAGE DuplicateRecordFields #-}
-{-# LANGUAGE NamedFieldPuns #-}
-{-# LANGUAGE OverloadedRecordDot #-}
-{-# LANGUAGE OverloadedStrings #-}
-
 module Main where
 
-import Bomberman 
-import Data.Aeson
+import Bomberman
 import Data.Char (isPunctuation, isSpace)
 import Data.Monoid (mappend)
 import Data.Text (Text)
@@ -52,8 +46,13 @@ removeClient client sstate = sstate {clients = filter ((/= fst client) . fst) ss
 broadcast :: Text -> ServerState -> IO ()
 broadcast message sstate = do
   T.putStrLn message
-  forM_ sstate.clients $ \(_, conn) -> WS.sendTextData conn (message)
-  forM_ sstate.clients $ \(_, conn) -> WS.sendTextData conn (encode sstate.game)
+  forM_ sstate.clients $ \(_, conn) -> WS.sendTextData conn $
+    encode $ 
+      object 
+        [ "message" .= message
+        , "game" .= sstate.game
+        ]
+
 
 -- The main function first creates a new state for the server, then spawns the
 -- actual server. For this purpose, we use the simple server provided by
@@ -112,23 +111,3 @@ talk (user, conn) state = forever $ do
   msg <- WS.receiveData conn
   readMVar state >>= broadcast
     (user `mappend` ": " `mappend` msg)
-
-instance ToJSON Vec2
-instance ToJSON Direction
-instance ToJSON Grid
-instance ToJSON GridObject
-instance ToJSON PowerUp
-instance ToJSON Bomb
-instance ToJSON Explosion
-instance ToJSON Bomberman
-instance ToJSON BombermanGame where
-  toJSON game = object 
-    [ "isGameDone" .= game.isGameDone
-    , "cellSize" .= game.cellSize
-    , "grid" .= game.grid
-    , "players" .= game.players
-    , "bombs" .= game.bombs
-    , "explosions" .= game.explosions
-    , "ticksPerSec" .= game.ticksPerSec
-    , "timer" .= game.timer
-    ] -- excludes rng
