@@ -19,14 +19,13 @@ class BomberModel {
     _updateBombs();
     _updateExplosions();
     _updatePlayer();
-    
   }
 
-  void _updatePlayer(){
+  void _updatePlayer() {
     int alive = players.length;
-    for (Player player in players){
+    for (Player player in players) {
       _checkPlayerDeath(player);
-      if (!player.alive){
+      if (!player.alive) {
         alive--;
       }
     }
@@ -39,7 +38,6 @@ class BomberModel {
       //     return;
       //   }
       // }
-
     } else if (alive == 0) {
       isGameDone = true;
       return;
@@ -47,18 +45,15 @@ class BomberModel {
   }
 
   void _checkPlayerDeath(Player player) {
-    final pos = player.convertToGrid(player.x, player.y);
+    final pos = player.convertToGrid(player.posX, player.posY);
     if (bombGrid.blocks[pos[0]][pos[1]] is Explosion) {
       player.die();
     }
   }
 
-  void _updateBombs(){
-    for(Player player in players){
-      for (Bomb bomb in player.bombs) {
-        if (bomb.timeDetonation % 3 == 0) {
-          bomb.frame = (bomb.frame + 1) % 3;
-        }
+  void _updateBombs() {
+    for (Player player in players) {
+      for (Bomb bomb in player.getBombs) {
         bomb.decrTime();
         if (bomb.timeDetonation <= 0) {
           player.bombsToExplode.add(bomb);
@@ -66,22 +61,25 @@ class BomberModel {
       }
     }
 
-    for(Player player in players){
+    for (Player player in players) {
       for (final bomb in player.bombsToExplode) {
-        player.bombs.remove(bomb);
+        player.removeBomb(bomb);
         bomb.explode(wallGrid, bombGrid, powerups);
         player.bombPlaced--;
       }
       player.bombsToExplode = [];
-    }    
+    }
   }
 
-  void _updateExplosions(){
+  void _updateExplosions() {
     for (int r = 0; r < gridRows; r++) {
       for (int c = 0; c < gridCols; c++) {
         final block = bombGrid.blocks[r][c];
         if (block is Explosion) {
           block.timeLeft--;
+          block.frame = block.timeLeft % 2 == 0
+              ? (block.frame + 1) % 3
+              : block.frame;
           if (block.timeLeft <= 0) {
             bombGrid.blocks[r][c] = FloorBlock();
           }

@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'package:dart_project/constants.dart';
 import 'package:dart_project/common.dart';
 import 'package:dart_project/server/model/powerup.dart';
 
@@ -7,8 +6,9 @@ abstract class Bomb implements Block {
   final int _row;
   final int _col;
   int _radius;
-  int _timeDetonation = 21;
-  int frame = 0;
+  int _timeDetonation = 30; // 100 ms per tick
+
+  int _frame = 0;
   bool _collidable =
       false; // cant collide when placed initially (di makakawala player otherwise)
 
@@ -23,6 +23,9 @@ abstract class Bomb implements Block {
 
   void decrTime() {
     _timeDetonation--;
+    if (_timeDetonation % 3 == 0) {
+      _frame = (_frame + 1) % 3;
+    }
   }
 
   void setRadius(int r) {
@@ -42,6 +45,7 @@ abstract class Bomb implements Block {
   int get col => _col;
   int get radius => _radius;
   int get timeDetonation => _timeDetonation;
+  int get frame => _frame;
   bool get collidable => _collidable;
 }
 
@@ -60,7 +64,7 @@ class NormalBomb extends Bomb {
 
     for (int i = 1; i <= _radius; i++) {
       int r = _row + i;
-      if (r >= gridRows) break;
+      if (r >= wallGrid.gridRows) break;
       if (!explodeCell(r, _col, wallGrid, bombGrid, powerups)) break;
     }
 
@@ -72,7 +76,7 @@ class NormalBomb extends Bomb {
 
     for (int i = 1; i <= _radius; i++) {
       int c = _col + i;
-      if (c >= gridCols) break;
+      if (c >= wallGrid.gridCols) break;
       if (!explodeCell(_row, c, wallGrid, bombGrid, powerups)) break;
     }
   }
@@ -108,7 +112,8 @@ class NormalBomb extends Bomb {
 }
 
 class Explosion implements Block {
-  int timeLeft = 2;
+  int timeLeft = 10;
+  int frame = 0;
   Explosion();
 
   @override

@@ -5,8 +5,9 @@ abstract class Grid {
   late List<List<Block>> blocks;
   int gridRows;
   int gridCols;
+  double tileSize;
 
-  Grid(this.gridRows, this.gridCols) {
+  Grid(this.gridRows, this.gridCols, this.tileSize) {
     blocks = [];
     for (int i = 0; i < gridRows; i++) {
       List<Block> rowBlocks = [];
@@ -25,7 +26,7 @@ abstract class Grid {
 }
 
 class BaseGrid extends Grid {
-  BaseGrid(super.gridRows, super.gridCols);
+  BaseGrid(super.gridRows, super.gridCols, super.tileSize);
 
   @override
   void generate() {

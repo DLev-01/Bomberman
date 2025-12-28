@@ -8,7 +8,7 @@ import 'package:dart_project/server/model/model.dart';
 int port = 15000;
 void main(List<String> args) async {
   print("Server on port:$port ...");
-  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+  final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
   WebSocket? clientSocket;
 
   server.listen((HttpRequest req) async {
@@ -27,12 +27,20 @@ void main(List<String> args) async {
     clientSocket = await WebSocketTransformer.upgrade(req);
     print("Client connected");
 
-    final wallGrid = BaseGrid(gridRows, gridCols);
+    final wallGrid = BaseGrid(gridRows, gridCols, tileSize);
     wallGrid.generate();
-    final bombGrid = BaseGrid(gridRows, gridCols);
+    final bombGrid = BaseGrid(gridRows, gridCols, tileSize);
 
-    final player = Player(1 * tileSize.toDouble(), 1 * tileSize.toDouble(), 1.0);
-    final powerups = <PowerupCreator>[() => FireUp(), () => BombUp(), () => SpeedUp()];
+    final player = Player(
+      1 * tileSize.toDouble(),
+      1 * tileSize.toDouble(),
+      1.0,
+    );
+    final powerups = <PowerupCreator>[
+      () => FireUp(),
+      () => BombUp(),
+      () => SpeedUp(),
+    ];
     final model = BomberModel(wallGrid, bombGrid, [player], powerups);
 
     clientSocket!.listen((message) {
@@ -47,12 +55,17 @@ void main(List<String> args) async {
 }
 
 void _handleClientMessage(BomberModel model, dynamic message) {
+  print("GOT MESSAGE!");
   final data = jsonDecode(message);
-
+  print(data);
   switch (data['type']) {
     case 'move':
       final dir = data['dir'] as String;
-      model.players[0].move(model.wallGrid, model.bombGrid, Dir.values.firstWhere((d) => d.name == dir));
+      model.players[0].move(
+        model.wallGrid,
+        model.bombGrid,
+        Dir.values.firstWhere((d) => d.name == dir),
+      );
       break;
 
     case 'stop':
@@ -74,25 +87,23 @@ String _powerupType(Powerup p) {
 
 void _sendState(BomberModel model, WebSocket socket) {
   final p = model.players[0];
-  final bombs = model.players[0].getBombs.map((b) => {
-        'r': b.row,
-        'c': b.col,
-        'frame': b.frame,
-      }).toList();
+  final bombs = model.players[0].getBombs
+      .map((b) => {'r': b.row, 'c': b.col, 'frame': b.frame})
+      .toList();
 
   final explosions = <Map<String, int>>[];
+  final powerups = <Map<String, String>>[];
+  final hardblocks = <Map<String, int>>[];
+  final softblocks = <Map<String, int>>[];
+
   for (int r = 0; r < model.gridRows; r++) {
     for (int c = 0; c < model.gridCols; c++) {
       if (model.bombGrid.blocks[r][c] is Explosion) {
-        explosions.add({
-          'r': r,
-          'c': c,
-        });
+        explosions.add({'r': r, 'c': c});
       }
     }
   }
 
-  final powerups = <Map<String, String>>[];
   for (int r = 0; r < model.gridRows; r++) {
     for (int c = 0; c < model.gridCols; c++) {
       final block = model.wallGrid.blocks[r][c];
@@ -102,6 +113,10 @@ void _sendState(BomberModel model, WebSocket socket) {
           'c': c.toString(),
           'type': _powerupType(block),
         });
+      } else if (block is HardBlock) {
+        hardblocks.add({'r': r, 'c': c});
+      } else if (block is SoftBlock) {
+        softblocks.add({'r': r, 'c': c});
       }
     }
   }
@@ -109,18 +124,16 @@ void _sendState(BomberModel model, WebSocket socket) {
   final state = {
     'type': 'state',
     'players': [
-      {
-        'x': p.posX,
-        'y': p.posY,
-        'alive': p.alive,
-        'sprite': p.img,
-      },
+      {'x': p.posX, 'y': p.posY, 'alive': p.alive, 'frame': p.frame},
     ],
     'bombs': bombs,
     'explosions': explosions,
     'powerups': powerups,
+    'hardblocks': hardblocks,
+    'softblocks': softblocks,
   };
+
+  // print(state);
 
   socket.add(jsonEncode(state));
 }
-

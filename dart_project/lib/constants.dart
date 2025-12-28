@@ -2,6 +2,8 @@ const int gridRows = 13;
 const int gridCols = 15;
 const double tileSize = 32.0;
 
+const List<String> staticBlocks = ['floor_block.png', 'hard_block.png'];
+
 const Map<String, Map<String, List<String>>> playerAnimationFrames = {
   'p1': {
     'front': ['p1_front.png', 'p1_front1.png', 'p1_front2.png'],
@@ -33,6 +35,7 @@ const Map<String, List<String>> animationFrames = {
   'bomb': ['bomb1.png', 'bomb2.png', 'bomb3.png'],
   'explosion': ['explosion.png'],
   'soft_block': [
+    's_block.png',
     's_block_destroyed1.png',
     's_block_destroyed2.png',
     's_block_destroyed3.png',
