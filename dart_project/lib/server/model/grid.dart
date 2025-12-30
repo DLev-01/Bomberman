@@ -59,10 +59,6 @@ class BaseGrid extends Grid {
         placed++;
       }
     }
-
-    blocks[1][1] = FloorBlock();
-    blocks[1][2] = FloorBlock();
-    blocks[2][1] = FloorBlock();
   }
 
   int get rows => blocks.length;

@@ -19,6 +19,7 @@ class BomberModel {
     _updateBombs();
     _updateExplosions();
     _updatePlayer();
+    _updatePowerups();
   }
 
   void _updatePlayer() {
@@ -31,13 +32,13 @@ class BomberModel {
     }
 
     if (alive == 1) {
-      // for (Player player in players){
-      //   if (player.alive) {
-      //     winner = player;
-      //     isGameDone = true;
-      //     return;
-      //   }
-      // }
+      for (Player player in players){
+        if (player.alive) {
+          winner = player;
+          isGameDone = true;
+          return;
+        }
+      }
     } else if (alive == 0) {
       isGameDone = true;
       return;
@@ -84,10 +85,17 @@ class BomberModel {
             bombGrid.blocks[r][c] = FloorBlock();
           }
         }
+      }
+    }
+  }
 
+  void _updatePowerups() {
+    for (int r = 0; r<gridRows; r++) {
+      for (int c = 0; c<gridCols; c++) {
+        Block block = wallGrid.blocks[r][c];
         if (block is Powerup) {
           if (block.consumed) {
-            bombGrid.blocks[r][c] = FloorBlock();
+            wallGrid.blocks[r][c] = FloorBlock();
           }
         }
       }

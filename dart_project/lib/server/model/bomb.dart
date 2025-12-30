@@ -90,15 +90,17 @@ class NormalBomb extends Bomb {
     List<PowerupCreator> powerups,
   ) {
     if (wallGrid.blocks[r][c] is HardBlock) return false;
-
+    final rng = Random();
     if (wallGrid.blocks[r][c] is SoftBlock) {
-      int pupSpawn = Random().nextInt(100);
+      int pupSpawn = rng.nextInt(100);
       if (pupSpawn >= 0 && pupSpawn < 10) {
-        final idx = Random().nextInt(powerups.length);
+        final idx = rng.nextInt(powerups.length);
         wallGrid.blocks[r][c] = powerups[idx]();
       } else {
         wallGrid.blocks[r][c] = FloorBlock();
       }
+    } else if (wallGrid.blocks[r][c] is Powerup) {
+      wallGrid.blocks[r][c] = FloorBlock();
     }
 
     final b = bombGrid.blocks[r][c];
