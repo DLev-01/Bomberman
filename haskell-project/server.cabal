@@ -148,6 +148,7 @@ executable server
       stm, 
       containers,
       bytestring,
+      mtl
 
     -- Directories containing source files.
     hs-source-dirs:   server

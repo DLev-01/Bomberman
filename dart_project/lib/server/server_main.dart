@@ -5,28 +5,41 @@ import 'package:dart_project/common.dart';
 import 'package:dart_project/constants.dart';
 import 'package:dart_project/server/model/model.dart';
 
-int port = 15000;
 void main(List<String> args) async {
-  print("Server on port:$port ...");
+  if (args.length != 2 || args[0] != '--host') {
+    print('Usage: dart run server_main.dart --host <port>');
+    return;
+  }
+
+  final int port = int.tryParse(args[1])!;
+  final clients = <WebSocket>[];
+  final socketPlayer = <WebSocket, int>{};
+
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
-  WebSocket? clientSocket;
+  BomberModel? model;
+  bool gameOver = false;
+  String? gameResult;
+  Timer? endTimer;
 
   server.listen((HttpRequest req) async {
-    if (!WebSocketTransformer.isUpgradeRequest(req)) {
-      req.response.statusCode = HttpStatus.forbidden;
+    if (clients.length >= 2) {
       await req.response.close();
       return;
     }
 
-    if (clientSocket != null) {
-      req.response.statusCode = HttpStatus.forbidden;
-      await req.response.close();
+    final socket = await WebSocketTransformer.upgrade(req);
+    clients.add(socket);
+    socketPlayer[socket] = clients.length - 1;
+    print("Player ${clients.length} connected");
+
+    if (clients.length < 2) {
+      socket.add(jsonEncode({'type': 'wait'}));
       return;
     }
 
-    clientSocket = await WebSocketTransformer.upgrade(req);
-    print("Client connected");
+    model = _initializeGame();
 
+<<<<<<< HEAD
     final wallGrid = BaseGrid(gridRows, gridCols, tileSize);
     wallGrid.generate();
     final bombGrid = BaseGrid(gridRows, gridCols, tileSize);
@@ -53,17 +66,75 @@ void main(List<String> args) async {
         // temp
         model.updateObjects();
         _sendState(model, clientSocket!);
+=======
+    socket.listen((message) {
+      final pid = socketPlayer[socket]!;
+      if (!gameOver) {
+        _handleClientMessage(model!, message, pid);
+      }
+    });
+
+    Timer.periodic(Duration(milliseconds: 100), (_) {
+      if (model == null) return;
+      model!.updateObjects();
+      for (var s in clients) {
+        _sendState(model!, s);
+>>>>>>> 61a3a9728399425bb6f5f441a749b03c047e76d4
       }
     });
   });
 }
 
+<<<<<<< HEAD
 void _handleClientMessage(BomberModel model, dynamic message) {
   final data = jsonDecode(message);
+=======
+BomberModel _initializeGame() {
+  final wallGrid = BaseGrid(gridRows, gridCols, tileSize);
+  wallGrid.generate();
+  final bombGrid = BaseGrid(gridRows, gridCols, tileSize);
+
+  final p1 = Player(1 * tileSize.toDouble(), 1 * tileSize.toDouble(), 0.618);
+  final p2 = Player((gridCols - 2) * tileSize.toDouble(),
+      (gridRows - 2) * tileSize.toDouble(), 0.618);
+
+  final players = [p1, p2];
+
+  for (var p in players) {
+    _fixSpawnPoint(wallGrid, p);
+  }
+
+  final powerups = <PowerupCreator>[
+    () => FireUp(),
+    () => BombUp(),
+    () => SpeedUp(),
+  ];
+
+  return BomberModel(wallGrid, bombGrid, players, powerups);
+}
+
+void _fixSpawnPoint(Grid wallGrid, Player p){
+  final dir = [[1,0],[-1,0],[0,1],[0,-1], [0,0]];
+    for (final d in dir){
+      int dx = d[0], dy = d[1];
+
+      int px = (p.posX / tileSize).floor();
+      int py = (p.posX / tileSize).floor();
+      if (wallGrid.blocks[px+dx][py+dy] is SoftBlock) {
+        wallGrid.blocks[px+dx][py+dy] = FloorBlock();
+      }
+    }
+}
+
+void _handleClientMessage(BomberModel model, dynamic message, int pid) {
+  final data = jsonDecode(message);
+  final player = model.players[pid];
+  
+>>>>>>> 61a3a9728399425bb6f5f441a749b03c047e76d4
   switch (data['type']) {
     case 'move':
       final dir = data['dir'] as String;
-      model.players[0].move(
+      player.move(
         model.wallGrid,
         model.bombGrid,
         Dir.values.firstWhere((d) => d.name == dir),
@@ -71,11 +142,11 @@ void _handleClientMessage(BomberModel model, dynamic message) {
       break;
 
     case 'stop':
-      model.players[0].stopPlayer();
+      player.stopPlayer();
       break;
 
     case 'bomb':
-      model.players[0].placeBomb(model.bombGrid);
+      player.placeBomb(model.bombGrid);
       break;
   }
 }
@@ -112,8 +183,17 @@ void _sendInitGrid(Grid grid, WebSocket socket) {
 }
 
 void _sendState(BomberModel model, WebSocket socket) {
-  final p = model.players[0];
-  final bombs = model.players[0].getBombs
+  final players = model.players
+      .map((p) => {
+            'x': p.posX,
+            'y': p.posY,
+            'alive': p.alive,
+            'frame': p.frame,
+          })
+      .toList();
+
+  final bombs = model.players
+      .expand((p) => p.getBombs)
       .map((b) => {'r': b.row, 'c': b.col, 'frame': b.frame})
       .toList();
 
@@ -143,6 +223,7 @@ void _sendState(BomberModel model, WebSocket socket) {
 
   final state = {
     'type': 'state',
+<<<<<<< HEAD
     'players': [
       {
         'x': p.posX,
@@ -152,13 +233,19 @@ void _sendState(BomberModel model, WebSocket socket) {
         'frame': p.frame,
       },
     ],
+=======
+    'players': players,
+>>>>>>> 61a3a9728399425bb6f5f441a749b03c047e76d4
     'bombs': bombs,
     'explosions': explosions,
     'powerups': powerups,
     'softblocks': softblocks,
   };
 
+<<<<<<< HEAD
   print(state['players']);
 
+=======
+>>>>>>> 61a3a9728399425bb6f5f441a749b03c047e76d4
   socket.add(jsonEncode(state));
 }
