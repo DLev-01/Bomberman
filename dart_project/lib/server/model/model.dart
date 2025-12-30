@@ -77,9 +77,6 @@ class BomberModel {
         final block = bombGrid.blocks[r][c];
         if (block is Explosion) {
           block.timeLeft--;
-          block.frame = block.timeLeft % 2 == 0
-              ? (block.frame + 1) % 3
-              : block.frame;
           if (block.timeLeft <= 0) {
             bombGrid.blocks[r][c] = FloorBlock();
           }

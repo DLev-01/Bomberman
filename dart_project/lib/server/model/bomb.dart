@@ -6,7 +6,7 @@ abstract class Bomb implements Block {
   final int _row;
   final int _col;
   int _radius;
-  int _timeDetonation = 30; // 100 ms per tick
+  int _timeDetonation = 120; // 25 ms per tick
 
   int _frame = 0;
   bool _collidable =
@@ -23,7 +23,7 @@ abstract class Bomb implements Block {
 
   void decrTime() {
     _timeDetonation--;
-    if (_timeDetonation % 3 == 0) {
+    if (_timeDetonation % 10 == 0) {
       _frame = (_frame + 1) % 3;
     }
   }
@@ -40,6 +40,8 @@ abstract class Bomb implements Block {
     Grid bombGrid,
     List<PowerupCreator> powerups,
   );
+  @override
+  String get name => "Bomb";
 
   int get row => _row;
   int get col => _col;
@@ -113,7 +115,7 @@ class NormalBomb extends Bomb {
 
 class Explosion implements Block {
   int timeLeft = 10;
-  int frame = 0;
+  int _frame = 0;
   Explosion();
 
   @override
@@ -121,4 +123,15 @@ class Explosion implements Block {
     player.die();
     return true;
   }
+
+  @override
+  String get name => "Explosion";
+
+  void incrFrame() {
+    if (timeLeft % 2 == 0) {
+      _frame = (_frame + 1) % 3;
+    }
+  }
+
+  int get frame => _frame;
 }

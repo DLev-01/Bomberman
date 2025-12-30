@@ -1,4 +1,5 @@
 import 'package:web_socket_channel/web_socket_channel.dart';
+import 'dart:js_interop';
 import 'dart:convert';
 import 'package:dart_project/constants.dart';
 import 'package:dart_project/client/view.dart';
@@ -23,7 +24,11 @@ String getBombImage(int frame) {
 }
 
 String getExplosionImage(int frame) {
-  return animationFrames['bomb']![frame];
+  return animationFrames['explosion']![frame];
+}
+
+String getSoftBlockImage(int frame) {
+  return animationFrames['soft_block']![frame];
 }
 
 class BomberController implements ViewObserver {
@@ -35,14 +40,13 @@ class BomberController implements ViewObserver {
   List<Map<String, dynamic>> _lastExplosions = [];
   List<Map<String, dynamic>> _lastPowerups = [];
   List<Map<String, dynamic>> _lastSoftBlocks = [];
-  List<Map<String, dynamic>> _lastHardBlocks = [];
 
   BomberController(this._view, this._socket);
 
   @override
-  void start() {
+  void start() async {
     _view.addObserver(this);
-    _view.start();
+    await _view.start();
     _socket.stream.listen(_onServerMessage);
   }
 
@@ -50,67 +54,96 @@ class BomberController implements ViewObserver {
   void initGrid() {
     for (int i = 0; i < gridRows; i++) {
       for (int j = 0; j < gridCols; j++) {
-        if (i == 0 || j == 0 || i == gridRows - 1 || j == gridCols - 1) {
-          _view.addHardBlock(i, j);
-        } else {
-          _view.addFloorBlock(i, j);
-        }
+        _view.addFloorBlock(i, j);
       }
     }
   }
 
   void _onServerMessage(dynamic message) {
     final data = jsonDecode(message);
-
-    if (data['type'] != 'state') return;
-
-    _syncBlocks(data['hardblocks'], data['softblocks']);
-    _syncPlayers(data['players']);
-    _syncBombs(data['bombs']);
-    _syncExplosions(data['explosions']);
-    // _syncPowerups(data['powerups']);
+    if (data['type'] == 'init') {
+      _initBlocks(data['hardblocks'], data['softblocks']);
+    } else if (data['type'] == 'state') {
+      _syncPlayers(data['players']);
+      _syncBombs(data['bombs']);
+      _syncExplosions(data['explosions']);
+      _syncSoftBlocks(data['softblocks']);
+      // _syncPowerups(data['powerups']);
+    }
   }
 
-  void _syncBlocks(List<dynamic> hard, List<dynamic> soft) {
+  void _initBlocks(List<dynamic> hard, List<dynamic> soft) {
     final hardBlocks = hard.cast<Map<String, dynamic>>();
     final softBlocks = soft.cast<Map<String, dynamic>>();
 
-    if (_lastHardBlocks.isNotEmpty) {
-      for (final hblock in hardBlocks) {
-        _view.addHardBlock(hblock['r'], hblock['c']);
-        _lastHardBlocks.add(hblock);
-      }
-    }
-
-    for (final sblock in _lastSoftBlocks) {
-      if (!softBlocks.any(
-        (s) => s['r'] == sblock['r'] && s['c'] == sblock['c'],
-      )) {
-        _view.removeObject(sblock['r'], sblock['c']);
-      }
+    for (final hblock in hardBlocks) {
+      _view.addHardBlock(hblock['r'], hblock['c']);
     }
 
     for (final sblock in softBlocks) {
-      if (!_lastSoftBlocks.any(
-        (s) => s['r'] == sblock['r'] && s['c'] == sblock['c'],
-      )) {
-        _view.addSoftBlock(sblock['r'], sblock['c']);
+      _view.addSoftBlock(
+        sblock['r'],
+        sblock['c'],
+        getSoftBlockImage(sblock['frame']),
+      );
+    }
+
+    _lastSoftBlocks = softBlocks;
+  }
+
+  void _syncSoftBlocks(List<dynamic> softblock) {
+    final next = softblock.cast<Map<String, dynamic>>();
+
+    for (final old in _lastSoftBlocks) {
+      int oldR = old['r'], oldC = old['c'];
+      bool stillExists = next.any((b) => b['r'] == oldR && b['c'] == oldC);
+
+      if (!stillExists) {
+        _view.removeObject(oldR, oldC);
+        print("REMOVING A BOMB...");
       }
     }
+
+    for (final curr in next) {
+      int r = curr['r'], c = curr['c'], cFrame = curr['frame'];
+      String img = getSoftBlockImage(cFrame);
+
+      bool wasExisting = _lastSoftBlocks.any((b) => b['r'] == r && b['c'] == c);
+
+      if (wasExisting) {
+        _view.updateObject(r, c, img);
+      } else {
+        _view.addSoftBlock(r, c, img);
+      }
+    }
+
+    _lastSoftBlocks = next;
   }
 
   void _syncBombs(List<dynamic> bombs) {
     final next = bombs.cast<Map<String, dynamic>>();
 
     for (final old in _lastBombs) {
-      if (!next.any((b) => b['r'] == old['r'] && b['c'] == old['c'])) {
-        _view.removeObject(old['r'], old['c']);
+      int oldR = old['r'], oldC = old['c'];
+      bool stillExists = next.any((b) => b['r'] == oldR && b['c'] == oldC);
+
+      if (!stillExists) {
+        _view.removeObject(oldR, oldC);
+        print("REMOVING A BOMB...");
       }
     }
 
-    for (final b in next) {
-      _view.addFloorBlock(b['r'], b['c']);
-      _view.addBomb(b['r'], b['c'], getBombImage(b['frame']));
+    for (final curr in next) {
+      int r = curr['r'], c = curr['c'], cFrame = curr['frame'];
+      String img = getBombImage(cFrame);
+
+      bool wasExisting = _lastBombs.any((b) => b['r'] == r && b['c'] == c);
+
+      if (wasExisting) {
+        _view.updateObject(r, c, img);
+      } else {
+        _view.addBomb(r, c, img);
+      }
     }
 
     _lastBombs = next;
@@ -118,15 +151,27 @@ class BomberController implements ViewObserver {
 
   void _syncExplosions(List<dynamic> explosions) {
     final next = explosions.cast<Map<String, dynamic>>();
-
     for (final old in _lastExplosions) {
-      if (!next.any((e) => e['r'] == old['r'] && e['c'] == old['c'])) {
-        _view.removeObject(old['r'], old['c']);
+      int oldR = old['r'], oldC = old['c'];
+      bool stillExists = next.any((e) => e['r'] == oldR && e['c'] == oldC);
+
+      if (!stillExists) {
+        _view.removeObject(oldR, oldC);
+        print("REMOVING AN EXPLOSION...");
       }
     }
 
-    for (final e in next) {
-      _view.addExplosion(e['r'], e['c'], getExplosionImage(e['frame']));
+    for (final curr in next) {
+      int r = curr['r'], c = curr['c'], cFrame = curr['frame'];
+      String img = getExplosionImage(cFrame);
+
+      bool wasExisting = _lastExplosions.any((e) => e['r'] == r && e['c'] == c);
+
+      if (wasExisting) {
+        _view.updateObject(r, c, img);
+      } else {
+        _view.addExplosion(r, c, img);
+      }
     }
 
     _lastExplosions = next;
@@ -152,7 +197,7 @@ class BomberController implements ViewObserver {
 
   @override
   void onStop() {
-    // _socket.sink.add(jsonEncode({'type': 'stop'}));
+    _socket.sink.add(jsonEncode({'type': 'stop'}));
   }
 
   @override

@@ -4,6 +4,9 @@ import 'package:dart_project/common.dart';
 class Player {
   late double _x;
   late double _y;
+  final double _xHitbox = 18;
+  final double _yHitbox = 36;
+
   double v;
   bool _alive = true;
 
@@ -11,7 +14,7 @@ class Player {
   int bombPlaced = 0;
   int bombRadius = 1;
   List<Bomb> bombsToExplode = [];
-  List<Bomb> _bombs = [];
+  final List<Bomb> _bombs = [];
 
   int _frameIndex = 0;
   Dir _facing = Dir.up;
@@ -27,22 +30,23 @@ class Player {
   }
 
   bool canMove(double dx, double dy, Grid g) {
-    final points = [
-      [dx, dy],
-      [dx + 8, dy],
-      [dx, dy + 8],
-      [dx, dy - 8],
-      [dx - 8, dy],
-      [dx + 8, dy - 8],
-      [dx - 8, dy + 8],
-    ];
+    double hx = _xHitbox / 2;
+    double hy = _yHitbox / 2;
+    List<int> tbHitbox = convertToGrid(dx - hx, dx + hx);
+    List<int> lrHitbox = convertToGrid(dy - hy, dy + hy);
 
-    for (var p in points) {
-      List<int> pos = convertToGrid(p[0], p[1]);
-      int r = pos[0];
-      int c = pos[1];
-      Block curBlock = g.blocks[r][c];
-      if (!curBlock.onEnter(this)) return false;
+    int startRow = tbHitbox[0];
+    int endRow = tbHitbox[1];
+    int startCol = lrHitbox[0];
+    int endCol = lrHitbox[1];
+
+    for (int r = startRow; r <= endRow; r++) {
+      for (int c = startCol; c <= endCol; c++) {
+        Block curBlock = g.blocks[r][c];
+        if (!curBlock.onEnter(this)) {
+          return false;
+        }
+      }
     }
     return true;
   }
@@ -72,7 +76,7 @@ class Player {
       _facing = currDir;
       _frameIndex = 0;
     }
-    if (_ticks == 64) {
+    if (_ticks == 50) {
       _ticks = 0;
       _frameIndex = 1 > (_frameIndex + 1) % 3 ? 1 : (_frameIndex + 1) % 3;
     }
@@ -100,16 +104,30 @@ class Player {
   void updateBombCollision() {
     for (Bomb bomb in _bombs) {
       if (!isBombColliding(bomb)) {
-        // print(['bomb', bomb.row, bomb.col, x, y]);
         bomb.setCollision();
       }
     }
   }
 
   bool isBombColliding(Bomb bomb) {
-    return ((bomb.row - 1) * tileSize <= _x &&
-            _x < (bomb.row + 1) * tileSize) &&
-        ((bomb.col - 1) * tileSize <= _y && _y < (bomb.col + 1) * tileSize);
+    double hx = _xHitbox / 2;
+    double hy = _yHitbox / 2;
+    List<int> tbHitbox = convertToGrid(_x - hx, _x + hx);
+    List<int> lrHitbox = convertToGrid(_y - hy, _y + hy);
+
+    int startRow = tbHitbox[0];
+    int endRow = tbHitbox[1];
+    int startCol = lrHitbox[0];
+    int endCol = lrHitbox[1];
+
+    for (int r = startRow; r <= endRow; r++) {
+      for (int c = startCol; c <= endCol; c++) {
+        if (bomb.row == r && bomb.col == c) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   void die() {

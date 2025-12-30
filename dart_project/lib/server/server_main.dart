@@ -32,9 +32,9 @@ void main(List<String> args) async {
     final bombGrid = BaseGrid(gridRows, gridCols, tileSize);
 
     final player = Player(
-      1 * tileSize.toDouble(),
-      1 * tileSize.toDouble(),
-      1.0,
+      1.5 * tileSize.toDouble(),
+      1.5 * tileSize.toDouble(),
+      0.618,
     );
     final powerups = <PowerupCreator>[
       () => FireUp(),
@@ -46,18 +46,20 @@ void main(List<String> args) async {
     clientSocket!.listen((message) {
       _handleClientMessage(model, message);
     });
-
-    Timer.periodic(Duration(milliseconds: 100), (_) {
-      model.updateObjects();
-      _sendState(model, clientSocket!);
+    print(clientSocket == null ? "No socket" : "yes socket");
+    _sendInitGrid(model.wallGrid, clientSocket!);
+    Timer.periodic(Duration(milliseconds: 25), (_) {
+      if (!model.isGameDone) {
+        // temp
+        model.updateObjects();
+        _sendState(model, clientSocket!);
+      }
     });
   });
 }
 
 void _handleClientMessage(BomberModel model, dynamic message) {
-  print("GOT MESSAGE!");
   final data = jsonDecode(message);
-  print(data);
   switch (data['type']) {
     case 'move':
       final dir = data['dir'] as String;
@@ -85,21 +87,45 @@ String _powerupType(Powerup p) {
   return 'Unknown';
 }
 
+void _sendInitGrid(Grid grid, WebSocket socket) {
+  final hardblocks = [];
+  final softblocks = [];
+
+  for (int r = 0; r < grid.gridRows; r++) {
+    for (int c = 0; c < grid.gridCols; c++) {
+      final block = grid.getBlockAt(r, c);
+      if (block is HardBlock) {
+        hardblocks.add({'r': r, 'c': c});
+      } else if (block is SoftBlock) {
+        softblocks.add({'r': r, 'c': c, 'frame': 0});
+      }
+    }
+  }
+
+  final initState = {
+    'type': 'init',
+    'hardblocks': hardblocks,
+    'softblocks': softblocks,
+  };
+  print("SENDING INIT MESSAGE...");
+  socket.add(jsonEncode(initState));
+}
+
 void _sendState(BomberModel model, WebSocket socket) {
   final p = model.players[0];
   final bombs = model.players[0].getBombs
       .map((b) => {'r': b.row, 'c': b.col, 'frame': b.frame})
       .toList();
 
-  final explosions = <Map<String, int>>[];
-  final powerups = <Map<String, String>>[];
-  final hardblocks = <Map<String, int>>[];
-  final softblocks = <Map<String, int>>[];
+  final explosions = [];
+  final powerups = [];
+  final softblocks = [];
 
   for (int r = 0; r < model.gridRows; r++) {
     for (int c = 0; c < model.gridCols; c++) {
-      if (model.bombGrid.blocks[r][c] is Explosion) {
-        explosions.add({'r': r, 'c': c});
+      final block = model.bombGrid.blocks[r][c];
+      if (block is Explosion) {
+        explosions.add({'r': r, 'c': c, 'frame': block.frame});
       }
     }
   }
@@ -108,15 +134,9 @@ void _sendState(BomberModel model, WebSocket socket) {
     for (int c = 0; c < model.gridCols; c++) {
       final block = model.wallGrid.blocks[r][c];
       if (block is Powerup) {
-        powerups.add({
-          'r': r.toString(),
-          'c': c.toString(),
-          'type': _powerupType(block),
-        });
-      } else if (block is HardBlock) {
-        hardblocks.add({'r': r, 'c': c});
+        powerups.add({'r': r, 'c': c, 'ptype': _powerupType(block)});
       } else if (block is SoftBlock) {
-        softblocks.add({'r': r, 'c': c});
+        softblocks.add({'r': r, 'c': c, 'frame': 0});
       }
     }
   }
@@ -124,16 +144,21 @@ void _sendState(BomberModel model, WebSocket socket) {
   final state = {
     'type': 'state',
     'players': [
-      {'x': p.posX, 'y': p.posY, 'alive': p.alive, 'frame': p.frame},
+      {
+        'x': p.posX,
+        'y': p.posY,
+        'alive': p.alive,
+        'dir': p.facing.name,
+        'frame': p.frame,
+      },
     ],
     'bombs': bombs,
     'explosions': explosions,
     'powerups': powerups,
-    'hardblocks': hardblocks,
     'softblocks': softblocks,
   };
 
-  // print(state);
+  print(state['players']);
 
   socket.add(jsonEncode(state));
 }
