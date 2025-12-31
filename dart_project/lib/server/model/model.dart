@@ -15,6 +15,9 @@ class BomberModel {
   void updateObjects() {
     if (isGameDone) return;
     secondsLeft--;
+    print('${players[0].posX} ${players[0].posY}');
+    print(isGameDone);
+
 
     _updateBombs();
     _updateExplosions();
@@ -32,13 +35,13 @@ class BomberModel {
     }
 
     if (alive == 1) {
-      for (Player player in players){
-        if (player.alive) {
-          winner = player;
-          isGameDone = true;
-          return;
-        }
-      }
+      // for (Player player in players){
+      //   if (player.alive) {
+      //     winner = player;
+      //     isGameDone = true;
+      //     return;
+      //   }
+      // }
     } else if (alive == 0) {
       isGameDone = true;
       return;
@@ -47,6 +50,15 @@ class BomberModel {
 
   void _checkPlayerDeath(Player player) {
     final pos = player.convertToGrid(player.posX, player.posY);
+    final r = pos[0];
+    final c = pos[1];
+
+    if (r < 0 ||
+        c < 0 ||
+        r >= bombGrid.gridRows ||
+        c >= bombGrid.gridCols) {
+      return;
+    }
     if (bombGrid.blocks[pos[0]][pos[1]] is Explosion) {
       player.die();
     }
