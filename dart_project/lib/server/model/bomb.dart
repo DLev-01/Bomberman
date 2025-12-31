@@ -1,16 +1,13 @@
-import 'dart:math';
-import 'package:dart_project/common.dart';
-import 'package:dart_project/server/model/powerup.dart';
+import 'package:dart_project/server/model_common.dart';
 
 abstract class Bomb implements Block {
   final int _row;
   final int _col;
   int _radius;
-  int _timeDetonation = 120; // 25 ms per tick
+  int _timeDetonation = 120; // 25 ms per tick (40 fps)
 
   int _frame = 0;
-  bool _collidable =
-      false; // cant collide when placed initially (di makakawala player otherwise)
+  bool _collidable = false; // cant collide when placed initially
 
   Bomb(this._row, this._col, this._radius);
 
@@ -66,7 +63,7 @@ class NormalBomb extends Bomb {
 
     for (int i = 1; i <= _radius; i++) {
       int r = _row + i;
-      if (r >= wallGrid.gridRows) break;
+      if (r >= wallGrid.rows) break;
       if (!explodeCell(r, _col, wallGrid, bombGrid, powerups)) break;
     }
 
@@ -78,7 +75,7 @@ class NormalBomb extends Bomb {
 
     for (int i = 1; i <= _radius; i++) {
       int c = _col + i;
-      if (c >= wallGrid.gridCols) break;
+      if (c >= wallGrid.cols) break;
       if (!explodeCell(_row, c, wallGrid, bombGrid, powerups)) break;
     }
   }
@@ -91,26 +88,26 @@ class NormalBomb extends Bomb {
     Grid bombGrid,
     List<PowerupCreator> powerups,
   ) {
-    if (wallGrid.blocks[r][c] is HardBlock) return false;
+    if (wallGrid.getBlockAt(r, c) is HardBlock) return false;
     final rng = Random();
-    if (wallGrid.blocks[r][c] is SoftBlock) {
+    if (wallGrid.getBlockAt(r, c) is SoftBlock) {
       int pupSpawn = rng.nextInt(100);
       if (pupSpawn >= 0 && pupSpawn < 10) {
         final idx = rng.nextInt(powerups.length);
-        wallGrid.blocks[r][c] = powerups[idx]();
+        wallGrid.setBlockAt(r, c, powerups[idx]());
       } else {
-        wallGrid.blocks[r][c] = FloorBlock();
+        wallGrid.setBlockAt(r, c, FloorBlock());
       }
-    } else if (wallGrid.blocks[r][c] is Powerup) {
-      wallGrid.blocks[r][c] = FloorBlock();
+    } else if (wallGrid.getBlockAt(r, c) is Powerup) {
+      wallGrid.setBlockAt(r, c, FloorBlock());
     }
 
-    final b = bombGrid.blocks[r][c];
+    final b = bombGrid.getBlockAt(r, c);
     if (b is Bomb) {
       b._timeDetonation = 0;
     }
 
-    bombGrid.blocks[r][c] = Explosion();
+    bombGrid.setBlockAt(r, c, Explosion());
     return true;
   }
 }

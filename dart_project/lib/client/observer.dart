@@ -1,4 +1,4 @@
-import 'package:dart_project/common.dart';
+import 'package:dart_project/common_types.dart';
 
 abstract interface class ViewObserver {
   void onPlace();

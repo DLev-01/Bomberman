@@ -1,4 +1,4 @@
-import 'package:dart_project/common.dart';
+import 'package:dart_project/server/model_common.dart';
 
 typedef PowerupCreator = Powerup Function();
 

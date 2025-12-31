@@ -1,11 +1,10 @@
-import 'package:dart_project/constants.dart';
-import 'package:dart_project/common.dart';
+import 'package:dart_project/server/model_common.dart';
 
 class Player {
   late double _x;
   late double _y;
-  final double _xHitbox = 18;
-  final double _yHitbox = 36;
+  final double _hitbox = 20;
+  final double rightOffset = 5;
 
   double v;
   bool _alive = true;
@@ -22,56 +21,89 @@ class Player {
 
   Player(this._x, this._y, this.v);
 
-  List<int> convertToGrid(double dx, double dy) {
-    List<int> gridPos = [];
-    gridPos.add((dx / tileSize).floor());
-    gridPos.add((dy / tileSize).floor());
-    return gridPos;
-  }
-
-  bool canMove(double dx, double dy, Grid g) {
-    double hx = _xHitbox / 2;
-    double hy = _yHitbox / 2;
-    List<int> tbHitbox = convertToGrid(dx - hx, dx + hx);
-    List<int> lrHitbox = convertToGrid(dy - hy, dy + hy);
-
-    int startRow = tbHitbox[0];
-    int endRow = tbHitbox[1];
-    int startCol = lrHitbox[0];
-    int endCol = lrHitbox[1];
-
-    for (int r = startRow; r <= endRow; r++) {
-      for (int c = startCol; c <= endCol; c++) {
-        Block curBlock = g.blocks[r][c];
-        if (!curBlock.onEnter(this)) {
-          return false;
-        }
+  bool _canMove(double dx, double dy, Grid g) {
+    print(
+      "BASE POSITION IS: ($dx, $dy) => (${(dx ~/ tileSize)}, ${(dy ~/ tileSize).toInt})",
+    );
+    for (Pair p in _collidingCells(dx, dy)) {
+      Block currBlock = g.getBlockAt(p.first, p.second);
+      if (!currBlock.onEnter(this)) {
+        print("COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})");
+        return false;
+      } else {
+        print(
+          "NOT COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})",
+        );
       }
     }
+
     return true;
+  }
+
+  List<Pair> _collidingCells(double dx, double dy) {
+    double delta = _hitbox / 2;
+    Pair tbHitbox = convertToGrid(dx - delta, dx + delta);
+    Pair lrHitbox = convertToGrid(dy - delta, dy + (delta - rightOffset));
+
+    int startRow = tbHitbox.first;
+    int endRow = tbHitbox.second;
+    int startCol = lrHitbox.first;
+    int endCol = lrHitbox.second;
+
+    List<Pair> ret = [];
+
+    for (int r = max(0, startRow); r <= min(endRow, gridRows - 1); r++) {
+      for (int c = max(0, startCol); c <= min(endCol, gridCols - 1); c++) {
+        ret.add(Pair(r, c));
+      }
+    }
+
+    return ret;
+  }
+
+  List<Pair> _playerInitArea() {
+    Pair pos = convertToGrid(_x, _y);
+
+    List<Pair> ret = [];
+
+    for (
+      int r = max(0, pos.first - 1);
+      r <= min(pos.first + 1, gridRows - 1);
+      r++
+    ) {
+      for (
+        int c = max(0, pos.second - 1);
+        c <= min(pos.second + 1, gridCols - 1);
+        c++
+      ) {
+        ret.add(Pair(r, c));
+      }
+    }
+
+    return ret;
   }
 
   void move(Grid g, Grid bg, Dir dir) {
     switch (dir) {
       case Dir.up:
-        if (canMove(_x - v, _y, g) && canMove(_x - v, _y, bg)) _x -= v;
+        if (_canMove(_x - v, _y, g) && _canMove(_x - v, _y, bg)) _x -= v;
         break;
       case Dir.left:
-        if (canMove(_x, _y - v, g) && canMove(_x, _y - v, bg)) _y -= v;
+        if (_canMove(_x, _y - v, g) && _canMove(_x, _y - v, bg)) _y -= v;
         break;
       case Dir.down:
-        if (canMove(_x + v, _y, g) && canMove(_x + v, _y, bg)) _x += v;
+        if (_canMove(_x + v, _y, g) && _canMove(_x + v, _y, bg)) _x += v;
         break;
       case Dir.right:
-        if (canMove(_x, _y + v, g) && canMove(_x, _y + v, bg)) _y += v;
+        if (_canMove(_x, _y + v, g) && _canMove(_x, _y + v, bg)) _y += v;
         break;
     }
 
-    updateCharFrame(dir);
-    updateBombCollision();
+    _updateCharFrame(dir);
+    _updateBombCollision();
   }
 
-  void updateCharFrame(Dir currDir) {
+  void _updateCharFrame(Dir currDir) {
     if (currDir != _facing) {
       _facing = currDir;
       _frameIndex = 0;
@@ -88,12 +120,12 @@ class Player {
   }
 
   bool placeBomb(Grid bg) {
-    List<int> pos = convertToGrid(_x, _y);
-    int r = pos[0], c = pos[1];
+    Pair pos = convertToGrid(_x, _y);
+    int r = pos.first, c = pos.second;
     Bomb bomb = NormalBomb(r, c, bombRadius);
 
-    if (bombPlaced < bombLimit && bg.blocks[r][c] is FloorBlock) {
-      bg.blocks[r][c] = bomb;
+    if (bombPlaced < bombLimit && bg.getBlockAt(r, c) is FloorBlock) {
+      bg.setBlockAt(r, c, bomb);
       _bombs.add(bomb);
       bombPlaced++;
       return true;
@@ -101,30 +133,18 @@ class Player {
     return false;
   }
 
-  void updateBombCollision() {
+  void _updateBombCollision() {
     for (Bomb bomb in _bombs) {
-      if (!isBombColliding(bomb)) {
+      if (!_isBombColliding(bomb)) {
         bomb.setCollision();
       }
     }
   }
 
-  bool isBombColliding(Bomb bomb) {
-    double hx = _xHitbox / 2;
-    double hy = _yHitbox / 2;
-    List<int> tbHitbox = convertToGrid(_x - hx, _x + hx);
-    List<int> lrHitbox = convertToGrid(_y - hy, _y + hy);
-
-    int startRow = tbHitbox[0];
-    int endRow = tbHitbox[1];
-    int startCol = lrHitbox[0];
-    int endCol = lrHitbox[1];
-
-    for (int r = startRow; r <= endRow; r++) {
-      for (int c = startCol; c <= endCol; c++) {
-        if (bomb.row == r && bomb.col == c) {
-          return true;
-        }
+  bool _isBombColliding(Bomb bomb) {
+    for (Pair p in _collidingCells(_x, _y)) {
+      if (bomb.row == p.first && bomb.col == p.second) {
+        return true;
       }
     }
     return false;
@@ -144,4 +164,6 @@ class Player {
   Dir get facing => _facing;
   List<Bomb> get getBombs => _bombs;
   bool get alive => _alive;
+  List<Pair> get playerInitArea => _playerInitArea();
+  List<Pair> get currCollidingCells => _collidingCells(_x, _y);
 }

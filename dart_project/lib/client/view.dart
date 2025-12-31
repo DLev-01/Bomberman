@@ -26,9 +26,23 @@ class BombermanView {
     await _game!.done;
   }
 
-  void updatePlayer(double x, double y, String img) {
+  void addPlayer(int id, double initX, double initY, String img) {
+    _game?.addPlayer(id, initX, initY, _sprites[img]!);
+  }
+
+  void updatePlayerAtIndex(
+    int i,
+    double x,
+    double y,
+    String img,
+    bool isAlive,
+  ) {
     print("Updating Player...");
-    _game?.updatePlayer(x, y, _sprites[img]!);
+    if (!isAlive) {
+      _game?.removePlayer(i);
+    } else {
+      _game?.updatePlayer(i, x, y, _sprites[img]!);
+    }
   }
 
   void updateObject(int x, int y, String img) {
@@ -100,8 +114,11 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
     _readyCompleter.complete();
   }
 
-  void updatePlayer(double x, double y, Sprite s) =>
-      (world as MyWorld).updatePlayer(x, y, s);
+  void addPlayer(int id, double initX, double initY, Sprite s) =>
+      (world as MyWorld).addPlayer(id, initX, initY, s);
+
+  void updatePlayer(int i, double x, double y, Sprite s) =>
+      (world as MyWorld).updatePlayer(i, x, y, s);
 
   void addStaticObject(int x, int y, Sprite s, int p) =>
       (world as MyWorld).addStaticObject(x, y, s, p);
@@ -112,17 +129,23 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
   void updateObject(int x, int y, Sprite s) =>
       (world as MyWorld).updateObject(x, y, s);
 
+  void removePlayer(int id) => (world as MyWorld).removePlayer(id);
+
   void removeObject(int x, int y) => (world as MyWorld).removeObject(x, y);
 }
 
 class MyWorld extends World with HasGameReference<BomberGame> {
-  PlayerSprite user = PlayerSprite(position: Vector2.all(tileSize));
+  final Map<int, PlayerSprite> players = {};
   Map<String, BlockSprite> blocks = {};
 
   @override
   Future<void> onLoad() async {
     game.observer.initGrid();
-    add(user);
+  }
+
+  void addPlayer(int id, double initX, double initY, Sprite s) {
+    players[id] = PlayerSprite(position: Vector2(initY, initX));
+    add(players[id]!);
   }
 
   void addStaticObject(int x, int y, Sprite s, int prio) {
@@ -154,6 +177,19 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     add(obj);
   }
 
+  void removePlayer(int id) {
+    final component = players[id];
+    if (component != null) {
+      component.removeFromParent();
+      players.remove(id);
+      print(
+        "Removed player with ID $id. There are ${players.length} remaining.",
+      );
+    } else {
+      print("No player with id $id");
+    }
+  }
+
   void removeObject(int x, int y) {
     final key = "$x,$y";
     final component = blocks[key];
@@ -164,7 +200,7 @@ class MyWorld extends World with HasGameReference<BomberGame> {
         "Map entry removed for $key. Remaining children in World: ${children.length}",
       );
     } else {
-      print("Warning: No object found at $key to remove");
+      print("No object at $key");
     }
   }
 
@@ -172,8 +208,8 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     blocks["$x,$y"]!.updateSprite(s);
   }
 
-  void updatePlayer(double x, double y, Sprite s) {
-    user.updateAttr(x, y, s);
+  void updatePlayer(int i, double x, double y, Sprite s) {
+    players[i]!.updateAttr(x, y, s);
   }
 }
 
@@ -209,10 +245,10 @@ class PlayerSprite extends SpriteComponent
   final Set<LogicalKeyboardKey> _keysHeld = {};
 
   PlayerSprite({required Vector2 position})
-    : super(position: position, size: Vector2.all(48), priority: 10);
+    : super(position: position, size: Vector2.all(32), priority: 10);
 
   void updateAttr(double x, double y, Sprite nextSprite) {
-    position = Vector2(y - 25, x - 32);
+    position = Vector2(y - 18, x - 18);
     sprite = nextSprite;
   }
 

@@ -1,9 +1,8 @@
 import 'package:web_socket_channel/web_socket_channel.dart';
-import 'dart:js_interop';
 import 'dart:convert';
 import 'package:dart_project/constants.dart';
+import 'package:dart_project/common_types.dart';
 import 'package:dart_project/client/view.dart';
-import 'package:dart_project/common.dart';
 import 'package:dart_project/client/observer.dart';
 
 String getPlayerImage(Dir dir, int frame) {
@@ -35,13 +34,12 @@ class BomberController implements ViewObserver {
   final BombermanView _view;
   final WebSocketChannel _socket;
 
-  // prev snapshot
+  BomberController(this._view, this._socket);
+
+  // last snapshots
   List<Map<String, dynamic>> _lastBombs = [];
   List<Map<String, dynamic>> _lastExplosions = [];
-  List<Map<String, dynamic>> _lastPowerups = [];
   List<Map<String, dynamic>> _lastSoftBlocks = [];
-
-  BomberController(this._view, this._socket);
 
   @override
   void start() async {
@@ -52,98 +50,98 @@ class BomberController implements ViewObserver {
 
   @override
   void initGrid() {
-    for (int i = 0; i < gridRows; i++) {
-      for (int j = 0; j < gridCols; j++) {
-        _view.addFloorBlock(i, j);
+    for (int r = 0; r < gridRows; r++) {
+      for (int c = 0; c < gridCols; c++) {
+        _view.addFloorBlock(r, c);
       }
     }
   }
 
   void _onServerMessage(dynamic message) {
     final data = jsonDecode(message);
-    if (data['type'] == 'init') {
-      _initBlocks(data['hardblocks'], data['softblocks']);
-    } else if (data['type'] == 'state') {
-      _syncPlayers(data['players']);
-      _syncBombs(data['bombs']);
-      _syncExplosions(data['explosions']);
-      _syncSoftBlocks(data['softblocks']);
-      // _syncPowerups(data['powerups']);
+
+    switch (data['type']) {
+      case 'init':
+        _initGame(data['hardblocks'], data['softblocks'], data['players']);
+        break;
+
+      case 'state':
+        _syncPlayers(data['players']);
+        _syncBombs(data['bombs']);
+        _syncExplosions(data['explosions']);
+        _syncSoftBlocks(data['softblocks']);
+        break;
     }
   }
 
-  void _initBlocks(List<dynamic> hard, List<dynamic> soft) {
-    final hardBlocks = hard.cast<Map<String, dynamic>>();
-    final softBlocks = soft.cast<Map<String, dynamic>>();
+  void _initGame(
+    List<dynamic> hard,
+    List<dynamic> soft,
+    List<dynamic> playersData,
+  ) {
+    final players = playersData.cast<Map<String, dynamic>>();
+    for (int i = 0; i < players.length; i++) {
+      final curr = players[i];
 
-    for (final hblock in hardBlocks) {
-      _view.addHardBlock(hblock['r'], hblock['c']);
-    }
-
-    for (final sblock in softBlocks) {
-      _view.addSoftBlock(
-        sblock['r'],
-        sblock['c'],
-        getSoftBlockImage(sblock['frame']),
+      _view.addPlayer(
+        i,
+        curr['x'],
+        curr['y'],
+        getPlayerImage(
+          Dir.values.firstWhere((d) => d.name == curr['dir']),
+          curr['frame'],
+        ),
       );
     }
 
-    _lastSoftBlocks = softBlocks;
+    for (final h in hard) {
+      _view.addHardBlock(h['r'], h['c']);
+    }
+
+    for (final s in soft) {
+      _view.addSoftBlock(s['r'], s['c'], getSoftBlockImage(s['frame']));
+    }
+
+    _lastSoftBlocks = soft.cast<Map<String, dynamic>>();
   }
 
-  void _syncSoftBlocks(List<dynamic> softblock) {
-    final next = softblock.cast<Map<String, dynamic>>();
+  void _syncPlayers(List<dynamic> playersData) {
+    final players = playersData.cast<Map<String, dynamic>>();
 
-    for (final old in _lastSoftBlocks) {
-      int oldR = old['r'], oldC = old['c'];
-      bool stillExists = next.any((b) => b['r'] == oldR && b['c'] == oldC);
+    for (int i = 0; i < players.length; i++) {
+      final curr = players[i];
 
-      if (!stillExists) {
-        _view.removeObject(oldR, oldC);
-        print("REMOVING A BOMB...");
-      }
+      _view.updatePlayerAtIndex(
+        i,
+        curr['x'],
+        curr['y'],
+        getPlayerImage(
+          Dir.values.firstWhere((d) => d.name == curr['dir']),
+          curr['frame'],
+        ),
+        curr['alive'],
+      );
     }
-
-    for (final curr in next) {
-      int r = curr['r'], c = curr['c'], cFrame = curr['frame'];
-      String img = getSoftBlockImage(cFrame);
-
-      bool wasExisting = _lastSoftBlocks.any((b) => b['r'] == r && b['c'] == c);
-
-      if (wasExisting) {
-        _view.updateObject(r, c, img);
-      } else {
-        _view.addSoftBlock(r, c, img);
-      }
-    }
-
-    _lastSoftBlocks = next;
   }
 
   void _syncBombs(List<dynamic> bombs) {
     final next = bombs.cast<Map<String, dynamic>>();
 
     for (final old in _lastBombs) {
-      int oldR = old['r'], oldC = old['c'];
-      bool stillExists = next.any((b) => b['r'] == oldR && b['c'] == oldC);
-
-      if (!stillExists) {
-        _view.removeObject(oldR, oldC);
-        print("REMOVING A BOMB...");
+      if (!next.any((b) => b['r'] == old['r'] && b['c'] == old['c'])) {
+        _view.removeObject(old['r'], old['c']);
       }
     }
 
     for (final curr in next) {
-      int r = curr['r'], c = curr['c'], cFrame = curr['frame'];
-      String img = getBombImage(cFrame);
+      final img = getBombImage(curr['frame']);
+      final exists = _lastBombs.any(
+        (b) => b['r'] == curr['r'] && b['c'] == curr['c'],
+      );
 
-      bool wasExisting = _lastBombs.any((b) => b['r'] == r && b['c'] == c);
-
-      if (wasExisting) {
-        _view.updateObject(r, c, img);
-      } else {
-        _view.addBomb(r, c, img);
-      }
+      exists
+          ? _view.updateObject(curr['r'], curr['c'], img)
+          : _view.addBomb(curr['r'], curr['c'], img);
     }
 
     _lastBombs = next;
@@ -151,43 +149,48 @@ class BomberController implements ViewObserver {
 
   void _syncExplosions(List<dynamic> explosions) {
     final next = explosions.cast<Map<String, dynamic>>();
-    for (final old in _lastExplosions) {
-      int oldR = old['r'], oldC = old['c'];
-      bool stillExists = next.any((e) => e['r'] == oldR && e['c'] == oldC);
 
-      if (!stillExists) {
-        _view.removeObject(oldR, oldC);
-        print("REMOVING AN EXPLOSION...");
+    for (final old in _lastExplosions) {
+      if (!next.any((e) => e['r'] == old['r'] && e['c'] == old['c'])) {
+        _view.removeObject(old['r'], old['c']);
       }
     }
 
     for (final curr in next) {
-      int r = curr['r'], c = curr['c'], cFrame = curr['frame'];
-      String img = getExplosionImage(cFrame);
+      final img = getExplosionImage(curr['frame']);
+      final exists = _lastExplosions.any(
+        (e) => e['r'] == curr['r'] && e['c'] == curr['c'],
+      );
 
-      bool wasExisting = _lastExplosions.any((e) => e['r'] == r && e['c'] == c);
-
-      if (wasExisting) {
-        _view.updateObject(r, c, img);
-      } else {
-        _view.addExplosion(r, c, img);
-      }
+      exists
+          ? _view.updateObject(curr['r'], curr['c'], img)
+          : _view.addExplosion(curr['r'], curr['c'], img);
     }
 
     _lastExplosions = next;
   }
 
-  void _syncPlayers(List<dynamic> players) {
-    final p = players.first;
+  void _syncSoftBlocks(List<dynamic> softBlock) {
+    final next = softBlock.cast<Map<String, dynamic>>();
 
-    _view.updatePlayer(
-      p['x'],
-      p['y'],
-      getPlayerImage(
-        Dir.values.firstWhere((d) => d.name == p['dir']),
-        p['frame'],
-      ),
-    );
+    for (final old in _lastSoftBlocks) {
+      if (!next.any((b) => b['r'] == old['r'] && b['c'] == old['c'])) {
+        _view.removeObject(old['r'], old['c']);
+      }
+    }
+
+    for (final curr in next) {
+      final img = getSoftBlockImage(curr['frame']);
+      final exists = _lastSoftBlocks.any(
+        (b) => b['r'] == curr['r'] && b['c'] == curr['c'],
+      );
+
+      exists
+          ? _view.updateObject(curr['r'], curr['c'], img)
+          : _view.addSoftBlock(curr['r'], curr['c'], img);
+    }
+
+    _lastSoftBlocks = next;
   }
 
   @override

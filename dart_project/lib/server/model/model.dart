@@ -1,4 +1,4 @@
-import 'package:dart_project/common.dart';
+import 'package:dart_project/server/model_common.dart';
 
 class BomberModel {
   late Grid wallGrid;
@@ -7,17 +7,14 @@ class BomberModel {
   late List<PowerupCreator> powerups;
 
   Player? winner;
-  int secondsLeft = 600;
+  int ticksLeft = 2400;
   bool isGameDone = false;
 
   BomberModel(this.wallGrid, this.bombGrid, this.players, this.powerups);
 
   void updateObjects() {
     if (isGameDone) return;
-    secondsLeft--;
-    print('${players[0].posX} ${players[0].posY}');
-    print(isGameDone);
-
+    ticksLeft--;
 
     _updateBombs();
     _updateExplosions();
@@ -35,13 +32,13 @@ class BomberModel {
     }
 
     if (alive == 1) {
-      // for (Player player in players){
-      //   if (player.alive) {
-      //     winner = player;
-      //     isGameDone = true;
-      //     return;
-      //   }
-      // }
+      for (Player player in players) {
+        if (player.alive) {
+          winner = player;
+          isGameDone = true;
+          return;
+        }
+      }
     } else if (alive == 0) {
       isGameDone = true;
       return;
@@ -49,18 +46,10 @@ class BomberModel {
   }
 
   void _checkPlayerDeath(Player player) {
-    final pos = player.convertToGrid(player.posX, player.posY);
-    final r = pos[0];
-    final c = pos[1];
-
-    if (r < 0 ||
-        c < 0 ||
-        r >= bombGrid.gridRows ||
-        c >= bombGrid.gridCols) {
-      return;
-    }
-    if (bombGrid.blocks[pos[0]][pos[1]] is Explosion) {
-      player.die();
+    for (Pair cell in player.currCollidingCells) {
+      if (bombGrid.getBlockAt(cell.first, cell.second) is Explosion) {
+        player.die(); // :(
+      }
     }
   }
 
@@ -87,11 +76,11 @@ class BomberModel {
   void _updateExplosions() {
     for (int r = 0; r < gridRows; r++) {
       for (int c = 0; c < gridCols; c++) {
-        final block = bombGrid.blocks[r][c];
+        final block = bombGrid.getBlockAt(r, c);
         if (block is Explosion) {
           block.timeLeft--;
           if (block.timeLeft <= 0) {
-            bombGrid.blocks[r][c] = FloorBlock();
+            bombGrid.setBlockAt(r, c, FloorBlock());
           }
         }
       }
@@ -99,18 +88,18 @@ class BomberModel {
   }
 
   void _updatePowerups() {
-    for (int r = 0; r<gridRows; r++) {
-      for (int c = 0; c<gridCols; c++) {
-        Block block = wallGrid.blocks[r][c];
+    for (int r = 0; r < gridRows; r++) {
+      for (int c = 0; c < gridCols; c++) {
+        Block block = wallGrid.getBlockAt(r, c);
         if (block is Powerup) {
           if (block.consumed) {
-            wallGrid.blocks[r][c] = FloorBlock();
+            wallGrid.setBlockAt(r, c, FloorBlock());
           }
         }
       }
     }
   }
 
-  int get gridRows => wallGrid.gridRows;
-  int get gridCols => wallGrid.gridCols;
+  int get gridRows => wallGrid.rows;
+  int get gridCols => wallGrid.cols;
 }

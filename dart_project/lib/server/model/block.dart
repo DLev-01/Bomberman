@@ -1,4 +1,4 @@
-import 'package:dart_project/common.dart';
+import 'package:dart_project/server/model_common.dart';
 
 abstract interface class Block {
   bool onEnter(Player player);
@@ -11,7 +11,7 @@ class FloorBlock implements Block {
   @override
   bool onEnter(Player player) => true;
   @override
-  String get name => "Floor block";
+  String get name => "Floor";
 }
 
 class HardBlock implements Block {
@@ -20,7 +20,7 @@ class HardBlock implements Block {
   @override
   bool onEnter(Player player) => false;
   @override
-  String get name => "Hard block";
+  String get name => "Hard";
 }
 
 class SoftBlock implements Block {
@@ -30,6 +30,6 @@ class SoftBlock implements Block {
   @override
   bool onEnter(Player player) => false;
   @override
-  String get name => "Soft block";
+  String get name => "Soft";
   int get frame => _frame;
 }
