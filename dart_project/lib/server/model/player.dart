@@ -4,7 +4,7 @@ class Player {
   late double _x;
   late double _y;
   late final int _id;
-  final double _hitbox = 32;
+  final double _hitbox = 0;
   final double rightOffset = 0;
 
   double v;

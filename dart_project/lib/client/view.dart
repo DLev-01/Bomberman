@@ -316,7 +316,7 @@ class PlayerSprite extends SpriteComponent
         position: position,
         size: Vector2.all(32),
         priority: 10,
-        anchor: Anchor.topLeft,
+        anchor: Anchor.center,
       );
 
   void updateAttr(double row, double col, Sprite nextSprite) {
