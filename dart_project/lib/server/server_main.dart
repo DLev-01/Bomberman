@@ -64,8 +64,8 @@ BomberModel _initializeGame() {
 
   final p1 = Player(1 * tileSize, 1 * tileSize, 0.618, 0);
   final p2 = Player(
-    (gridRows - 2) * tileSize,
-    (gridCols - 2) * tileSize,
+    (gridRows - 1) * tileSize,
+    (gridCols - 1) * tileSize,
     0.618,
     1,
   );
