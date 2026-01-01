@@ -160,6 +160,10 @@ class BomberController implements ViewObserver {
   void _syncExplosions(List<dynamic> explosions) {
     final next = explosions.cast<Map<String, dynamic>>();
 
+    if (_lastExplosions.isEmpty) {
+      _view.removeAllExplosions();
+    }
+
     for (final old in _lastExplosions) {
       if (!next.any((e) => e['r'] == old['r'] && e['c'] == old['c'])) {
         _view.removeObject(old['r'], old['c']);
@@ -176,7 +180,8 @@ class BomberController implements ViewObserver {
           ? _view.updateObject(curr['r'], curr['c'], "explosion", false)
           : _view.addExplosion(curr['r'], curr['c'], img);
     }
-
+    print(_lastExplosions);
+    print(next);
     _lastExplosions = next;
   }
 

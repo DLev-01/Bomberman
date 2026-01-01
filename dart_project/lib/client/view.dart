@@ -40,7 +40,7 @@ class BombermanView {
     bool isMoving,
     bool isAlive,
   ) {
-    print("Updating Player...");
+    // print("Updating Player...");
     if (!isAlive) {
       _game?.removePlayer(id);
     } else {
@@ -57,31 +57,35 @@ class BombermanView {
   }
 
   void addSoftBlock(int row, int col, String img) {
-    print("Adding Soft Block...");
+    // print("Adding Soft Block...");
     Sprite softBlock = _sprites[img]!;
-    _game?.addObject(row, col, softBlock, 1);
+    _game?.addObject(row, col, softBlock, 1, 'softblock');
   }
 
   void addHardBlock(int row, int col) {
-    print("Adding Hard Block...");
+    // print("Adding Hard Block...");
     Sprite hardBlock = _sprites["hard_block.png"]!;
     _game?.addStaticObject(row, col, hardBlock, 1);
   }
 
   void addFloorBlock(int row, int col) {
-    print("Adding Floor Block...");
+    // print("Adding Floor Block...");
     Sprite floorBlock = _sprites["floor_block.png"]!;
     _game?.addStaticObject(row, col, floorBlock, 0);
   }
 
   void addBomb(int row, int col, String img) {
-    print("Adding Bomb...");
-    _game?.addObject(row, col, _sprites['bomb1.png']!, 1);
+    // print("Adding Bomb...");
+    _game?.addObject(row, col, _sprites['bomb1.png']!, 1, 'bomb');
   }
 
   void addExplosion(int row, int col, String img) {
-    print("Adding Explosion...");
-    _game?.addObject(row, col, _sprites['explosion.png']!, 1);
+    // print("Adding Explosion...");
+    _game?.addObject(row, col, _sprites['explosion.png']!, 1, 'explosion');
+  }
+
+  void removeAllExplosions() {
+    _game?.removeAllExplosions();
   }
 }
 
@@ -132,8 +136,8 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
   void addStaticObject(int row, int col, Sprite s, int p) =>
       (world as MyWorld).addStaticObject(row, col, s, p);
 
-  void addObject(int row, int col, Sprite s, int p) =>
-      (world as MyWorld).addObject(row, col, s, p);
+  void addObject(int row, int col, Sprite s, int p, String name) =>
+      (world as MyWorld).addObject(row, col, s, p, name);
 
   void updateObject(int row, int col, String obj, bool turnNextFrame) =>
       (world as MyWorld).updateObject(row, col, obj, turnNextFrame);
@@ -142,6 +146,8 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
 
   void removeObject(int row, int col) =>
       (world as MyWorld).removeObject(row, col);
+
+  void removeAllExplosions() => (world as MyWorld).removeAllExplosions();
 }
 
 class MyWorld extends World with HasGameReference<BomberGame> {
@@ -169,7 +175,7 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     );
   }
 
-  void addObject(int row, int col, Sprite s, int prio) {
+  void addObject(int row, int col, Sprite s, int prio, String name) {
     final key = "$row,$col";
 
     if (blocks.containsKey(key)) {
@@ -181,6 +187,7 @@ class MyWorld extends World with HasGameReference<BomberGame> {
       size: Vector2.all(tileSize),
       sprite: s,
       prio: prio,
+      name: name,
     );
 
     blocks[key] = obj;
@@ -211,6 +218,16 @@ class MyWorld extends World with HasGameReference<BomberGame> {
       );
     } else {
       print("No object at $key");
+    }
+  }
+
+  void removeAllExplosions() {
+    for (String key in blocks.keys) {
+      BlockSprite component = blocks[key]!;
+      if (component.name == "explosion") {
+        component.removeFromParent();
+        blocks.remove(key);
+      }
     }
   }
 
@@ -284,11 +301,13 @@ class StaticBlockSprite extends SpriteComponent {
 
 class BlockSprite extends SpriteComponent {
   int _frame = 0;
+  String name;
   BlockSprite({
     required Vector2 position,
     required Vector2 size,
     required Sprite sprite,
     required int prio,
+    required this.name,
   }) : super(
          position: position,
          size: size,

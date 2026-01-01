@@ -4,7 +4,7 @@ class Player {
   late double _x;
   late double _y;
   late final int _id;
-  final double _hitbox = 0;
+  final double _hitbox = 24;
 
   double v;
   bool _alive = true;
@@ -21,18 +21,18 @@ class Player {
   Player(this._x, this._y, this.v, this._id);
 
   bool _canMove(double dx, double dy, Grid g) {
-    print(
-      "BASE POSITION IS: ($dx, $dy) => (${(dx ~/ tileSize)}, ${(dy ~/ tileSize)})",
-    );
+    // print(
+    //   "BASE POSITION IS: ($dx, $dy) => (${(dx ~/ tileSize)}, ${(dy ~/ tileSize)})",
+    // );
     for (Pair p in _collidingCells(dx, dy)) {
       Block currBlock = g.getBlockAt(p.first, p.second);
       if (!currBlock.onEnter(this)) {
-        print("COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})");
+        // print("COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})");
         return false;
       } else {
-        print(
-          "NOT COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})",
-        );
+        // print(
+        //   "NOT COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})",
+        // );
       }
     }
 

@@ -42,7 +42,7 @@ void main(List<String> args) async {
     });
 
     if (clients.length == 2) {
-      print("ABOUT TO SEND INIT GRID");
+      // print("ABOUT TO SEND INIT GRID");
       for (var s in clients) {
         _sendInitMessage(model, s);
       }
@@ -62,11 +62,11 @@ BomberModel _initializeGame() {
   wallGrid.generate();
   final bombGrid = BaseGrid(gridRows, gridCols);
 
-  final p1 = Player(1 * tileSize, 1 * tileSize, 0.618, 0);
+  final p1 = Player(1.5 * tileSize, 1.5 * tileSize, 0.318, 0);
   final p2 = Player(
-    (gridRows - 1) * tileSize,
-    (gridCols - 1) * tileSize,
-    0.618,
+    (gridRows - 1.5) * tileSize,
+    (gridCols - 1.5) * tileSize,
+    0.318,
     1,
   );
 

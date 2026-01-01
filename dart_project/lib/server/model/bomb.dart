@@ -53,7 +53,7 @@ class NormalBomb extends Bomb {
 
   @override
   void explode(Grid wallGrid, Grid bombGrid, List<PowerupCreator> powerups) {
-    explodeCell(_row, _col, wallGrid, bombGrid, powerups);
+    bombGrid.setBlockAt(_row, _col, Explosion());
 
     for (int i = 1; i <= _radius; i++) {
       int r = _row - i;
@@ -98,6 +98,7 @@ class NormalBomb extends Bomb {
       } else {
         wallGrid.setBlockAt(r, c, FloorBlock());
       }
+      return false;
     } else if (wallGrid.getBlockAt(r, c) is Powerup) {
       wallGrid.setBlockAt(r, c, FloorBlock());
     }
