@@ -4,8 +4,8 @@ class Player {
   late double _x;
   late double _y;
   late final int _id;
-  final double _hitbox = 20;
-  final double rightOffset = 5;
+  final double _hitbox = 32;
+  final double rightOffset = 0;
 
   double v;
   bool _alive = true;
@@ -23,7 +23,7 @@ class Player {
 
   bool _canMove(double dx, double dy, Grid g) {
     print(
-      "BASE POSITION IS: ($dx, $dy) => (${(dx ~/ tileSize)}, ${(dy ~/ tileSize).toInt})",
+      "BASE POSITION IS: ($dx, $dy) => (${(dx ~/ tileSize)}, ${(dy ~/ tileSize)})",
     );
     for (Pair p in _collidingCells(dx, dy)) {
       Block currBlock = g.getBlockAt(p.first, p.second);

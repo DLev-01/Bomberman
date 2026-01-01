@@ -26,15 +26,15 @@ class BombermanView {
     await _game!.done;
   }
 
-  void addPlayer(int id, double initX, double initY, String dir) {
+  void addPlayer(int id, double initRow, double initCol, String dir) {
     String spriteImg = playerAnimationFrames[id]![dir]![0];
-    _game?.addPlayer(id, initX, initY, _sprites[spriteImg]!);
+    _game?.addPlayer(id, initRow, initCol, _sprites[spriteImg]!);
   }
 
   void updatePlayerAtIndex(
-    int i,
-    double x,
-    double y,
+    int id,
+    double row,
+    double col,
     String dir,
     bool changedDir,
     bool isMoving,
@@ -42,46 +42,46 @@ class BombermanView {
   ) {
     print("Updating Player...");
     if (!isAlive) {
-      _game?.removePlayer(i);
+      _game?.removePlayer(id);
     } else {
-      _game?.updatePlayer(i, x, y, dir, isMoving, changedDir);
+      _game?.updatePlayer(id, row, col, dir, isMoving, changedDir);
     }
   }
 
-  void updateObject(int x, int y, String obj, bool turnNextFrame) {
-    _game?.updateObject(x, y, obj, turnNextFrame);
+  void updateObject(int row, int col, String obj, bool turnNextFrame) {
+    _game?.updateObject(row, col, obj, turnNextFrame);
   }
 
-  void removeObject(int x, int y) {
-    _game?.removeObject(x, y);
+  void removeObject(int row, int col) {
+    _game?.removeObject(row, col);
   }
 
-  void addSoftBlock(int x, int y, String img) {
+  void addSoftBlock(int row, int col, String img) {
     print("Adding Soft Block...");
     Sprite softBlock = _sprites[img]!;
-    _game?.addObject(x, y, softBlock, 1);
+    _game?.addObject(row, col, softBlock, 1);
   }
 
-  void addHardBlock(int x, int y) {
+  void addHardBlock(int row, int col) {
     print("Adding Hard Block...");
     Sprite hardBlock = _sprites["hard_block.png"]!;
-    _game?.addStaticObject(x, y, hardBlock, 1);
+    _game?.addStaticObject(row, col, hardBlock, 1);
   }
 
-  void addFloorBlock(int x, int y) {
+  void addFloorBlock(int row, int col) {
     print("Adding Floor Block...");
     Sprite floorBlock = _sprites["floor_block.png"]!;
-    _game?.addStaticObject(x, y, floorBlock, 0);
+    _game?.addStaticObject(row, col, floorBlock, 0);
   }
 
-  void addBomb(int x, int y, String img) {
+  void addBomb(int row, int col, String img) {
     print("Adding Bomb...");
-    _game?.addObject(x, y, _sprites['bomb1.png']!, 1);
+    _game?.addObject(row, col, _sprites['bomb1.png']!, 1);
   }
 
-  void addExplosion(int x, int y, String img) {
+  void addExplosion(int row, int col, String img) {
     print("Adding Explosion...");
-    _game?.addObject(x, y, _sprites['explosion.png']!, 1);
+    _game?.addObject(row, col, _sprites['explosion.png']!, 1);
   }
 }
 
@@ -117,30 +117,31 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
     _readyCompleter.complete();
   }
 
-  void addPlayer(int id, double initX, double initY, Sprite s) =>
-      (world as MyWorld).addPlayer(id, initX, initY, s);
+  void addPlayer(int id, double initrow, double initCol, Sprite s) =>
+      (world as MyWorld).addPlayer(id, initrow, initCol, s);
 
   void updatePlayer(
-    int i,
-    double x,
-    double y,
+    int id,
+    double row,
+    double col,
     String dir,
     bool isMoving,
     bool changedDir,
-  ) => (world as MyWorld).updatePlayer(i, x, y, dir, isMoving, changedDir);
+  ) => (world as MyWorld).updatePlayer(id, row, col, dir, isMoving, changedDir);
 
-  void addStaticObject(int x, int y, Sprite s, int p) =>
-      (world as MyWorld).addStaticObject(x, y, s, p);
+  void addStaticObject(int row, int col, Sprite s, int p) =>
+      (world as MyWorld).addStaticObject(row, col, s, p);
 
-  void addObject(int x, int y, Sprite s, int p) =>
-      (world as MyWorld).addObject(x, y, s, p);
+  void addObject(int row, int col, Sprite s, int p) =>
+      (world as MyWorld).addObject(row, col, s, p);
 
-  void updateObject(int x, int y, String obj, bool turnNextFrame) =>
-      (world as MyWorld).updateObject(x, y, obj, turnNextFrame);
+  void updateObject(int row, int col, String obj, bool turnNextFrame) =>
+      (world as MyWorld).updateObject(row, col, obj, turnNextFrame);
 
   void removePlayer(int id) => (world as MyWorld).removePlayer(id);
 
-  void removeObject(int x, int y) => (world as MyWorld).removeObject(x, y);
+  void removeObject(int row, int col) =>
+      (world as MyWorld).removeObject(row, col);
 }
 
 class MyWorld extends World with HasGameReference<BomberGame> {
@@ -152,15 +153,15 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     game.observer.initGrid();
   }
 
-  void addPlayer(int id, double initX, double initY, Sprite s) {
-    players[id] = PlayerSprite(position: Vector2(initY, initX));
+  void addPlayer(int id, double initRow, double initCol, Sprite s) {
+    players[id] = PlayerSprite(position: Vector2(initCol, initRow));
     add(players[id]!);
   }
 
-  void addStaticObject(int x, int y, Sprite s, int prio) {
+  void addStaticObject(int row, int col, Sprite s, int prio) {
     add(
       StaticBlockSprite(
-        position: Vector2(y * tileSize, x * tileSize),
+        position: Vector2(col * tileSize, row * tileSize),
         size: Vector2.all(tileSize),
         sprite: s,
         prio: prio,
@@ -168,15 +169,15 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     );
   }
 
-  void addObject(int x, int y, Sprite s, int prio) {
-    final key = "$x,$y";
+  void addObject(int row, int col, Sprite s, int prio) {
+    final key = "$row,$col";
 
     if (blocks.containsKey(key)) {
       blocks[key]!.removeFromParent();
     }
 
     final obj = BlockSprite(
-      position: Vector2(y * tileSize, x * tileSize),
+      position: Vector2(col * tileSize, row * tileSize),
       size: Vector2.all(tileSize),
       sprite: s,
       prio: prio,
@@ -199,22 +200,22 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     }
   }
 
-  void removeObject(int x, int y) {
-    final key = "$x,$y";
+  void removeObject(int row, int y) {
+    final key = "$row,$y";
     final component = blocks[key];
     if (component != null) {
       component.removeFromParent();
       blocks.remove(key);
       print(
-        "Map entry removed for $key. Remaining children in World: ${children.length}",
+        "Map entry at $key is removed. Remaining children in World: ${children.length}",
       );
     } else {
       print("No object at $key");
     }
   }
 
-  void updateObject(int x, int y, String obj, bool turnNextFrame) {
-    String key = "$x,$y";
+  void updateObject(int row, int col, String obj, bool turnNextFrame) {
+    String key = "$row,$col";
     BlockSprite blockSprite = blocks[key]!;
     int oldFrame = blockSprite.frame;
     int numFrames = animationFrames[obj]!.length;
@@ -228,31 +229,31 @@ class MyWorld extends World with HasGameReference<BomberGame> {
   }
 
   void updatePlayer(
-    int i,
-    double x,
-    double y,
+    int id,
+    double row,
+    double col,
     String dir,
     bool isMoving,
     bool changedDir,
   ) {
-    PlayerSprite player = players[i]!;
+    PlayerSprite player = players[id]!;
     int oldFrame = player.frame;
-    int numFrames = playerAnimationFrames[i]![dir]!.length;
+    int numFrames = playerAnimationFrames[id]![dir]!.length;
 
     if (!isMoving) {
       player.resetFrame();
       player.resetTicks();
       Sprite newSprite =
-          game.sprites[playerAnimationFrames[i]![dir]![player.frame]]!;
-      player.updateAttr(x, y, newSprite);
+          game.sprites[playerAnimationFrames[id]![dir]![player.frame]]!;
+      player.updateAttr(row, col, newSprite);
       return;
     }
 
     if (changedDir) {
       player.resetFrame();
       Sprite newSprite =
-          game.sprites[playerAnimationFrames[i]![dir]![player.frame]]!;
-      player.updateAttr(x, y, newSprite);
+          game.sprites[playerAnimationFrames[id]![dir]![player.frame]]!;
+      player.updateAttr(row, col, newSprite);
     } else {
       if (player.ticks == 10) {
         player.setFrame(
@@ -261,8 +262,8 @@ class MyWorld extends World with HasGameReference<BomberGame> {
         player.resetTicks();
       }
       Sprite newSprite =
-          game.sprites[playerAnimationFrames[i]![dir]![player.frame]]!;
-      player.updateAttr(x, y, newSprite);
+          game.sprites[playerAnimationFrames[id]![dir]![player.frame]]!;
+      player.updateAttr(row, col, newSprite);
     }
     player.incrTicks();
   }
@@ -288,7 +289,13 @@ class BlockSprite extends SpriteComponent {
     required Vector2 size,
     required Sprite sprite,
     required int prio,
-  }) : super(position: position, size: size, sprite: sprite, priority: prio);
+  }) : super(
+         position: position,
+         size: size,
+         sprite: sprite,
+         priority: prio,
+         anchor: Anchor.topLeft,
+       );
 
   void updateSprite(Sprite s) {
     sprite = s;
@@ -298,7 +305,6 @@ class BlockSprite extends SpriteComponent {
   int get frame => _frame;
 }
 
-// 23 x 17
 class PlayerSprite extends SpriteComponent
     with KeyboardHandler, HasGameReference<BomberGame> {
   final Set<LogicalKeyboardKey> _keysHeld = {};
@@ -306,10 +312,15 @@ class PlayerSprite extends SpriteComponent
   int _ticks = 0;
 
   PlayerSprite({required Vector2 position})
-    : super(position: position, size: Vector2.all(32), priority: 10);
+    : super(
+        position: position,
+        size: Vector2.all(32),
+        priority: 10,
+        anchor: Anchor.topLeft,
+      );
 
-  void updateAttr(double x, double y, Sprite nextSprite) {
-    position = Vector2(y - 18, x - 18);
+  void updateAttr(double row, double col, Sprite nextSprite) {
+    position = Vector2(col, row);
     sprite = nextSprite;
   }
 
