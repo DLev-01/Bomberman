@@ -3,11 +3,13 @@ import 'package:dart_project/server/model_common.dart';
 class Player {
   late double _x;
   late double _y;
+  late final int _id;
   final double _hitbox = 20;
   final double rightOffset = 5;
 
   double v;
   bool _alive = true;
+  bool _isMoving = false;
 
   int bombLimit = 1;
   int bombPlaced = 0;
@@ -15,11 +17,9 @@ class Player {
   List<Bomb> bombsToExplode = [];
   final List<Bomb> _bombs = [];
 
-  int _frameIndex = 0;
   Dir _facing = Dir.up;
-  int _ticks = 0;
 
-  Player(this._x, this._y, this.v);
+  Player(this._x, this._y, this.v, this._id);
 
   bool _canMove(double dx, double dy, Grid g) {
     print(
@@ -84,6 +84,9 @@ class Player {
   }
 
   void move(Grid g, Grid bg, Dir dir) {
+    double oldX = _x;
+    double oldY = _y;
+
     switch (dir) {
       case Dir.up:
         if (_canMove(_x - v, _y, g) && _canMove(_x - v, _y, bg)) _x -= v;
@@ -99,24 +102,15 @@ class Player {
         break;
     }
 
-    _updateCharFrame(dir);
-    _updateBombCollision();
-  }
-
-  void _updateCharFrame(Dir currDir) {
-    if (currDir != _facing) {
-      _facing = currDir;
-      _frameIndex = 0;
+    if (oldX != _x || oldY != _y) {
+      _updateBombCollision();
+      _isMoving = true;
     }
-    if (_ticks == 50) {
-      _ticks = 0;
-      _frameIndex = 1 > (_frameIndex + 1) % 3 ? 1 : (_frameIndex + 1) % 3;
-    }
-    _ticks += 1;
+    _facing = dir;
   }
 
   void stopPlayer() {
-    _frameIndex = 0;
+    _isMoving = false;
   }
 
   bool placeBomb(Grid bg) {
@@ -160,10 +154,13 @@ class Player {
 
   double get posX => _x;
   double get posY => _y;
-  int get frame => _frameIndex;
+  int get playerID => _id;
   Dir get facing => _facing;
-  List<Bomb> get getBombs => _bombs;
+
   bool get alive => _alive;
+  bool get isMoving => _isMoving;
+
+  List<Bomb> get getBombs => _bombs;
   List<Pair> get playerInitArea => _playerInitArea();
   List<Pair> get currCollidingCells => _collidingCells(_x, _y);
 }

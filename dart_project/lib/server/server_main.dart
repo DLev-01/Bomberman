@@ -66,11 +66,13 @@ BomberModel _initializeGame() {
     1.5 * tileSize.toDouble(),
     1.5 * tileSize.toDouble(),
     0.618,
+    0,
   );
   final p2 = Player(
     (gridRows - 1.5) * tileSize.toDouble(),
     (gridCols - 1.5) * tileSize.toDouble(),
     0.618,
+    1,
   );
 
   final players = [p1, p2];
@@ -149,7 +151,8 @@ void _sendInitMessage(BomberModel model, WebSocket socket) {
           'y': p.posY,
           'alive': p.alive,
           'dir': p.facing.name,
-          'frame': p.frame,
+          'id': p.playerID,
+          'moving': p.isMoving,
         },
       )
       .toList();
@@ -182,14 +185,15 @@ void _sendState(BomberModel model, WebSocket socket) {
           'y': p.posY,
           'alive': p.alive,
           'dir': p.facing.name,
-          'frame': p.frame,
+          'id': p.playerID,
+          'moving': p.isMoving,
         },
       )
       .toList();
 
   final bombs = model.players
       .expand((p) => p.getBombs)
-      .map((b) => {'r': b.row, 'c': b.col, 'frame': b.frame})
+      .map((b) => {'r': b.row, 'c': b.col})
       .toList();
 
   final explosions = [];
@@ -223,6 +227,7 @@ void _sendState(BomberModel model, WebSocket socket) {
     'explosions': explosions,
     'powerups': powerups,
     'softblocks': softblocks,
+    'tick': model.ticks,
   };
 
   socket.add(jsonEncode(state));

@@ -7,14 +7,14 @@ class BomberModel {
   late List<PowerupCreator> powerups;
 
   Player? winner;
-  int ticksLeft = 2400;
+  int _ticksLeft = 2400;
   bool isGameDone = false;
 
   BomberModel(this.wallGrid, this.bombGrid, this.players, this.powerups);
 
   void updateObjects() {
     if (isGameDone) return;
-    ticksLeft--;
+    _ticksLeft--;
 
     _updateBombs();
     _updateExplosions();
@@ -102,4 +102,5 @@ class BomberModel {
 
   int get gridRows => wallGrid.rows;
   int get gridCols => wallGrid.cols;
+  int get ticks => _ticksLeft;
 }

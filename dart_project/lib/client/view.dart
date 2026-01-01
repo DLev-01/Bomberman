@@ -26,27 +26,30 @@ class BombermanView {
     await _game!.done;
   }
 
-  void addPlayer(int id, double initX, double initY, String img) {
-    _game?.addPlayer(id, initX, initY, _sprites[img]!);
+  void addPlayer(int id, double initX, double initY, String dir) {
+    String spriteImg = playerAnimationFrames[id]![dir]![0];
+    _game?.addPlayer(id, initX, initY, _sprites[spriteImg]!);
   }
 
   void updatePlayerAtIndex(
     int i,
     double x,
     double y,
-    String img,
+    String dir,
+    bool changedDir,
+    bool isMoving,
     bool isAlive,
   ) {
     print("Updating Player...");
     if (!isAlive) {
       _game?.removePlayer(i);
     } else {
-      _game?.updatePlayer(i, x, y, _sprites[img]!);
+      _game?.updatePlayer(i, x, y, dir, isMoving, changedDir);
     }
   }
 
-  void updateObject(int x, int y, String img) {
-    _game?.updateObject(x, y, _sprites[img]!);
+  void updateObject(int x, int y, String obj, bool turnNextFrame) {
+    _game?.updateObject(x, y, obj, turnNextFrame);
   }
 
   void removeObject(int x, int y) {
@@ -117,8 +120,14 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
   void addPlayer(int id, double initX, double initY, Sprite s) =>
       (world as MyWorld).addPlayer(id, initX, initY, s);
 
-  void updatePlayer(int i, double x, double y, Sprite s) =>
-      (world as MyWorld).updatePlayer(i, x, y, s);
+  void updatePlayer(
+    int i,
+    double x,
+    double y,
+    String dir,
+    bool isMoving,
+    bool changedDir,
+  ) => (world as MyWorld).updatePlayer(i, x, y, dir, isMoving, changedDir);
 
   void addStaticObject(int x, int y, Sprite s, int p) =>
       (world as MyWorld).addStaticObject(x, y, s, p);
@@ -126,8 +135,8 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
   void addObject(int x, int y, Sprite s, int p) =>
       (world as MyWorld).addObject(x, y, s, p);
 
-  void updateObject(int x, int y, Sprite s) =>
-      (world as MyWorld).updateObject(x, y, s);
+  void updateObject(int x, int y, String obj, bool turnNextFrame) =>
+      (world as MyWorld).updateObject(x, y, obj, turnNextFrame);
 
   void removePlayer(int id) => (world as MyWorld).removePlayer(id);
 
@@ -204,12 +213,58 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     }
   }
 
-  void updateObject(int x, int y, Sprite s) {
-    blocks["$x,$y"]!.updateSprite(s);
+  void updateObject(int x, int y, String obj, bool turnNextFrame) {
+    String key = "$x,$y";
+    BlockSprite blockSprite = blocks[key]!;
+    int oldFrame = blockSprite.frame;
+    int numFrames = animationFrames[obj]!.length;
+
+    if (turnNextFrame) {
+      blockSprite.setFrame((oldFrame + 1) % numFrames);
+      Sprite newSprite =
+          game.sprites[animationFrames[obj]![blockSprite.frame]]!;
+      blockSprite.updateSprite(newSprite);
+    }
   }
 
-  void updatePlayer(int i, double x, double y, Sprite s) {
-    players[i]!.updateAttr(x, y, s);
+  void updatePlayer(
+    int i,
+    double x,
+    double y,
+    String dir,
+    bool isMoving,
+    bool changedDir,
+  ) {
+    PlayerSprite player = players[i]!;
+    int oldFrame = player.frame;
+    int numFrames = playerAnimationFrames[i]![dir]!.length;
+
+    if (!isMoving) {
+      player.resetFrame();
+      player.resetTicks();
+      Sprite newSprite =
+          game.sprites[playerAnimationFrames[i]![dir]![player.frame]]!;
+      player.updateAttr(x, y, newSprite);
+      return;
+    }
+
+    if (changedDir) {
+      player.resetFrame();
+      Sprite newSprite =
+          game.sprites[playerAnimationFrames[i]![dir]![player.frame]]!;
+      player.updateAttr(x, y, newSprite);
+    } else {
+      if (player.ticks == 10) {
+        player.setFrame(
+          (oldFrame + 1) % numFrames == 0 ? 1 : (oldFrame + 1) % numFrames,
+        );
+        player.resetTicks();
+      }
+      Sprite newSprite =
+          game.sprites[playerAnimationFrames[i]![dir]![player.frame]]!;
+      player.updateAttr(x, y, newSprite);
+    }
+    player.incrTicks();
   }
 }
 
@@ -227,6 +282,7 @@ class StaticBlockSprite extends SpriteComponent {
 }
 
 class BlockSprite extends SpriteComponent {
+  int _frame = 0;
   BlockSprite({
     required Vector2 position,
     required Vector2 size,
@@ -237,12 +293,17 @@ class BlockSprite extends SpriteComponent {
   void updateSprite(Sprite s) {
     sprite = s;
   }
+
+  void setFrame(int newFrame) => _frame = newFrame;
+  int get frame => _frame;
 }
 
 // 23 x 17
 class PlayerSprite extends SpriteComponent
     with KeyboardHandler, HasGameReference<BomberGame> {
   final Set<LogicalKeyboardKey> _keysHeld = {};
+  int _frame = 0;
+  int _ticks = 0;
 
   PlayerSprite({required Vector2 position})
     : super(position: position, size: Vector2.all(32), priority: 10);
@@ -251,6 +312,14 @@ class PlayerSprite extends SpriteComponent
     position = Vector2(y - 18, x - 18);
     sprite = nextSprite;
   }
+
+  void setFrame(int newFrame) => _frame = newFrame;
+  void resetFrame() => _frame = 0;
+  void incrTicks() => _ticks++;
+  void resetTicks() => _ticks = 0;
+
+  int get frame => _frame;
+  int get ticks => _ticks;
 
   @override
   Future<void> onLoad() async {

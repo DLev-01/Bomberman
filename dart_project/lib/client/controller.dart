@@ -5,16 +5,16 @@ import 'package:dart_project/common_types.dart';
 import 'package:dart_project/client/view.dart';
 import 'package:dart_project/client/observer.dart';
 
-String getPlayerImage(Dir dir, int frame) {
+String getPlayerSpriteOrientation(Dir dir) {
   switch (dir) {
     case Dir.up:
-      return playerAnimationFrames['p1']!['back']![frame];
+      return 'back';
     case Dir.down:
-      return playerAnimationFrames['p1']!['front']![frame];
+      return 'front';
     case Dir.left:
-      return playerAnimationFrames['p1']!['left']![frame];
+      return 'left';
     case Dir.right:
-      return playerAnimationFrames['p1']!['right']![frame];
+      return 'right';
   }
 }
 
@@ -27,7 +27,7 @@ String getExplosionImage(int frame) {
 }
 
 String getSoftBlockImage(int frame) {
-  return animationFrames['soft_block']![frame];
+  return animationFrames['softblock']![frame];
 }
 
 class BomberController implements ViewObserver {
@@ -40,6 +40,7 @@ class BomberController implements ViewObserver {
   List<Map<String, dynamic>> _lastBombs = [];
   List<Map<String, dynamic>> _lastExplosions = [];
   List<Map<String, dynamic>> _lastSoftBlocks = [];
+  List<Map<String, dynamic>> _lastPlayers = [];
 
   @override
   void start() async {
@@ -67,7 +68,7 @@ class BomberController implements ViewObserver {
 
       case 'state':
         _syncPlayers(data['players']);
-        _syncBombs(data['bombs']);
+        _syncBombs(data['bombs'], data['tick']);
         _syncExplosions(data['explosions']);
         _syncSoftBlocks(data['softblocks']);
         break;
@@ -84,12 +85,11 @@ class BomberController implements ViewObserver {
       final curr = players[i];
 
       _view.addPlayer(
-        i,
+        curr['id'],
         curr['x'],
         curr['y'],
-        getPlayerImage(
+        getPlayerSpriteOrientation(
           Dir.values.firstWhere((d) => d.name == curr['dir']),
-          curr['frame'],
         ),
       );
     }
@@ -103,6 +103,7 @@ class BomberController implements ViewObserver {
     }
 
     _lastSoftBlocks = soft.cast<Map<String, dynamic>>();
+    _lastPlayers = players;
   }
 
   void _syncPlayers(List<dynamic> playersData) {
@@ -110,21 +111,25 @@ class BomberController implements ViewObserver {
 
     for (int i = 0; i < players.length; i++) {
       final curr = players[i];
+      final prev = _lastPlayers[i];
 
       _view.updatePlayerAtIndex(
-        i,
+        curr['id'],
         curr['x'],
         curr['y'],
-        getPlayerImage(
+        getPlayerSpriteOrientation(
           Dir.values.firstWhere((d) => d.name == curr['dir']),
-          curr['frame'],
         ),
+        prev['dir'] != curr['dir'],
+        curr['moving'],
         curr['alive'],
       );
     }
+
+    _lastPlayers = players;
   }
 
-  void _syncBombs(List<dynamic> bombs) {
+  void _syncBombs(List<dynamic> bombs, int gameTicks) {
     final next = bombs.cast<Map<String, dynamic>>();
 
     for (final old in _lastBombs) {
@@ -134,13 +139,18 @@ class BomberController implements ViewObserver {
     }
 
     for (final curr in next) {
-      final img = getBombImage(curr['frame']);
+      final img = getBombImage(0);
       final exists = _lastBombs.any(
         (b) => b['r'] == curr['r'] && b['c'] == curr['c'],
       );
 
       exists
-          ? _view.updateObject(curr['r'], curr['c'], img)
+          ? _view.updateObject(
+              curr['r'],
+              curr['c'],
+              'bomb',
+              gameTicks % 10 == 0,
+            )
           : _view.addBomb(curr['r'], curr['c'], img);
     }
 
@@ -157,13 +167,13 @@ class BomberController implements ViewObserver {
     }
 
     for (final curr in next) {
-      final img = getExplosionImage(curr['frame']);
+      final img = getExplosionImage(0);
       final exists = _lastExplosions.any(
         (e) => e['r'] == curr['r'] && e['c'] == curr['c'],
       );
 
       exists
-          ? _view.updateObject(curr['r'], curr['c'], img)
+          ? _view.updateObject(curr['r'], curr['c'], "explosion", false)
           : _view.addExplosion(curr['r'], curr['c'], img);
     }
 
@@ -180,13 +190,13 @@ class BomberController implements ViewObserver {
     }
 
     for (final curr in next) {
-      final img = getSoftBlockImage(curr['frame']);
+      final img = getSoftBlockImage(0);
       final exists = _lastSoftBlocks.any(
         (b) => b['r'] == curr['r'] && b['c'] == curr['c'],
       );
 
       exists
-          ? _view.updateObject(curr['r'], curr['c'], img)
+          ? _view.updateObject(curr['r'], curr['c'], "softblock", false)
           : _view.addSoftBlock(curr['r'], curr['c'], img);
     }
 
