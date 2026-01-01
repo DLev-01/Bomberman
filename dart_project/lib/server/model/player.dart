@@ -5,7 +5,6 @@ class Player {
   late double _y;
   late final int _id;
   final double _hitbox = 0;
-  final double rightOffset = 0;
 
   double v;
   bool _alive = true;
@@ -43,7 +42,7 @@ class Player {
   List<Pair> _collidingCells(double dx, double dy) {
     double delta = _hitbox / 2;
     Pair tbHitbox = convertToGrid(dx - delta, dx + delta);
-    Pair lrHitbox = convertToGrid(dy - delta, dy + (delta - rightOffset));
+    Pair lrHitbox = convertToGrid(dy - delta, dy + delta);
 
     int startRow = tbHitbox.first;
     int endRow = tbHitbox.second;
