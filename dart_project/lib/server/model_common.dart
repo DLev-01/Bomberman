@@ -20,6 +20,3 @@ class Pair {
   int get second => _y;
 }
 
-Pair convertToGrid(double dx, double dy) {
-  return Pair((dx / tileSize).floor(), (dy / tileSize).floor());
-}

@@ -39,6 +39,6 @@ class SpeedUp extends Powerup {
 
   @override
   void modifyPlayer(Player player) {
-    if (!consumed) player.v += 0.5;
+    if (!consumed) player.v += 1;
   }
 }

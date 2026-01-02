@@ -1,12 +1,12 @@
 import 'package:dart_project/server/model_common.dart';
 
 class Player {
-  late double _x;
-  late double _y;
+  late int _x;
+  late int _y;
   late final int _id;
   final double _hitbox = 24;
 
-  double v;
+  int v;
   bool _alive = true;
   bool _isMoving = false;
 
@@ -20,7 +20,7 @@ class Player {
 
   Player(this._x, this._y, this.v, this._id);
 
-  bool _canMove(double dx, double dy, Grid g) {
+  bool _canMove(int dx, int dy, Grid g) {
     // print(
     //   "BASE POSITION IS: ($dx, $dy) => (${(dx ~/ tileSize)}, ${(dy ~/ tileSize)})",
     // );
@@ -39,10 +39,10 @@ class Player {
     return true;
   }
 
-  List<Pair> _collidingCells(double dx, double dy) {
-    double delta = _hitbox / 2;
-    Pair tbHitbox = convertToGrid(dx - delta, dx + delta);
-    Pair lrHitbox = convertToGrid(dy - delta, dy + delta);
+  List<Pair> _collidingCells(int dx, int dy) {
+    int delta = (_hitbox / 2).floor();
+    Pair tbHitbox = Pair(dx - delta, dx + delta);
+    Pair lrHitbox = Pair(dy - delta, dy + delta);
 
     int startRow = tbHitbox.first;
     int endRow = tbHitbox.second;
@@ -61,7 +61,7 @@ class Player {
   }
 
   List<Pair> _playerInitArea() {
-    Pair pos = convertToGrid(_x, _y);
+    Pair pos = Pair(_x, _y);
 
     List<Pair> ret = [];
 
@@ -83,8 +83,8 @@ class Player {
   }
 
   void move(Grid g, Grid bg, Dir dir) {
-    double oldX = _x;
-    double oldY = _y;
+    int oldX = _x;
+    int oldY = _y;
 
     switch (dir) {
       case Dir.up:
@@ -113,7 +113,7 @@ class Player {
   }
 
   bool placeBomb(Grid bg) {
-    Pair pos = convertToGrid(_x, _y);
+    Pair pos = Pair(_x, _y);
     int r = pos.first, c = pos.second;
     Bomb bomb = NormalBomb(r, c, bombRadius);
 
@@ -151,8 +151,8 @@ class Player {
     _bombs.remove(bomb);
   }
 
-  double get posX => _x;
-  double get posY => _y;
+  int get posX => _x;
+  int get posY => _y;
   int get playerID => _id;
   Dir get facing => _facing;
 

@@ -57,11 +57,11 @@ BomberModel _initializeGame() {
   wallGrid.generate();
   final bombGrid = BaseGrid(gridRows, gridCols);
 
-  final p1 = Player(1.5 * tileSize, 1.5 * tileSize, 0.318, 0);
+  final p1 = Player(1 * tileSize, 1 * tileSize, 1, 0);
   final p2 = Player(
-    (gridRows - 1.5) * tileSize,
-    (gridCols - 1.5) * tileSize,
-    0.318,
+    (gridRows - 1) * tileSize,
+    (gridCols - 1) * tileSize,
+    1,
     1,
   );
 
