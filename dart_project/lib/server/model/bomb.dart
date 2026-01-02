@@ -5,8 +5,6 @@ abstract class Bomb implements Block {
   final int _col;
   int _radius;
   int _timeDetonation = 120; // 25 ms per tick (40 fps)
-
-  int _frame = 0;
   bool _collidable = false; // cant collide when placed initially
 
   Bomb(this._row, this._col, this._radius);
@@ -20,9 +18,6 @@ abstract class Bomb implements Block {
 
   void decrTime() {
     _timeDetonation--;
-    if (_timeDetonation % 10 == 0) {
-      _frame = (_frame + 1) % 3;
-    }
   }
 
   void setRadius(int r) {
@@ -44,7 +39,6 @@ abstract class Bomb implements Block {
   int get col => _col;
   int get radius => _radius;
   int get timeDetonation => _timeDetonation;
-  int get frame => _frame;
   bool get collidable => _collidable;
 }
 
@@ -53,7 +47,7 @@ class NormalBomb extends Bomb {
 
   @override
   void explode(Grid wallGrid, Grid bombGrid, List<PowerupCreator> powerups) {
-    bombGrid.setBlockAt(_row, _col, Explosion());
+    bombGrid.setBlockAt(_row, _col, Explosion(this));
 
     for (int i = 1; i <= _radius; i++) {
       int r = _row - i;
@@ -108,15 +102,15 @@ class NormalBomb extends Bomb {
       b._timeDetonation = 0;
     }
 
-    bombGrid.setBlockAt(r, c, Explosion());
+    bombGrid.setBlockAt(r, c, Explosion(this));
     return true;
   }
 }
 
 class Explosion implements Block {
   int timeLeft = 10;
-  int _frame = 0;
-  Explosion();
+  final Bomb _bomb;
+  Explosion(this._bomb);
 
   @override
   bool onEnter(Player player) {
@@ -126,12 +120,5 @@ class Explosion implements Block {
 
   @override
   String get name => "Explosion";
-
-  void incrFrame() {
-    if (timeLeft % 2 == 0) {
-      _frame = (_frame + 1) % 3;
-    }
-  }
-
-  int get frame => _frame;
+  Bomb get bomb => _bomb;
 }

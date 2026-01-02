@@ -1,6 +1,6 @@
 const int gridRows = 13;
 const int gridCols = 15;
-const double tileSize = 32.0;
+const int tileSize = 16;
 
 const Map<int, Map<String, List<String>>> playerAnimationFrames = {
   0: {

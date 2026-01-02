@@ -18,8 +18,8 @@ void main(List<String> args) async {
   print("SERVER LISTENING ON PORT $port");
   BomberModel model = _initializeGame();
   bool gameOver = false;
-  String? gameResult;
-  Timer? endTimer;
+  // String? gameResult;
+  // Timer? endTimer;
 
   server.listen((HttpRequest req) async {
     if (clients.length > 2) {
@@ -42,11 +42,6 @@ void main(List<String> args) async {
     });
 
     if (clients.length == 2) {
-      // print("ABOUT TO SEND INIT GRID");
-      for (var s in clients) {
-        _sendInitMessage(model, s);
-      }
-
       Timer.periodic(Duration(milliseconds: 25), (_) {
         model.updateObjects();
         for (var s in clients) {
@@ -124,105 +119,136 @@ String _powerupType(Powerup p) {
   return 'Unknown';
 }
 
-void _sendInitMessage(BomberModel model, WebSocket socket) {
-  final hardblocks = [];
-  final softblocks = [];
+// void _sendInitMessage(BomberModel model, WebSocket socket) {
+//   final hardblocks = [];
+//   final softblocks = [];
 
-  for (int r = 0; r < model.gridRows; r++) {
-    for (int c = 0; c < model.gridCols; c++) {
-      final block = model.wallGrid.getBlockAt(r, c);
-      if (block is HardBlock) {
-        hardblocks.add({'r': r, 'c': c});
-      } else if (block is SoftBlock) {
-        softblocks.add({'r': r, 'c': c, 'frame': 0});
-      }
-    }
-  }
+//   for (int r = 0; r < model.gridRows; r++) {
+//     for (int c = 0; c < model.gridCols; c++) {
+//       final block = model.wallGrid.getBlockAt(r, c);
+//       if (block is HardBlock) {
+//         hardblocks.add({'r': r, 'c': c});
+//       } else if (block is SoftBlock) {
+//         softblocks.add({'r': r, 'c': c, 'frame': 0});
+//       }
+//     }
+//   }
 
-  final players = model.players
-      .map(
-        (p) => {
-          'x': p.posX,
-          'y': p.posY,
-          'alive': p.alive,
-          'dir': p.facing.name,
-          'id': p.playerID,
-          'moving': p.isMoving,
-        },
-      )
-      .toList();
+//   final players = model.players
+//       .map(
+//         (p) => {
+//           'x': p.posX,
+//           'y': p.posY,
+//           'alive': p.alive,
+//           'dir': p.facing.name,
+//           'id': p.playerID,
+//           'moving': p.isMoving,
+//         },
+//       )
+//       .toList();
 
-  final initState = {
-    'type': 'init',
-    'hardblocks': hardblocks,
-    'softblocks': softblocks,
-    'players': players,
-  };
+//   final initState = {
+//     'type': 'init',
+//     'hardblocks': hardblocks,
+//     'softblocks': softblocks,
+//     'players': players,
+//   };
 
-  print("SENDING INIT MESSAGE...");
-  print(initState['players']);
+//   print("SENDING INIT MESSAGE...");
+//   print(initState['players']);
 
-  for (int i = 0; i < model.gridRows; i++) {
-    List<String> row = [];
-    for (int j = 0; j < model.gridCols; j++) {
-      row.add(model.wallGrid.getBlockAt(i, j).name);
-    }
-    print(row);
-  }
-  socket.add(jsonEncode(initState));
-}
+//   for (int i = 0; i < model.gridRows; i++) {
+//     List<String> row = [];
+//     for (int j = 0; j < model.gridCols; j++) {
+//       row.add(model.wallGrid.getBlockAt(i, j).name);
+//     }
+//     print(row);
+//   }
+//   socket.add(jsonEncode(initState));
+// }
 
 void _sendState(BomberModel model, WebSocket socket) {
-  final players = model.players
-      .map(
-        (p) => {
-          'x': p.posX,
-          'y': p.posY,
-          'alive': p.alive,
-          'dir': p.facing.name,
-          'id': p.playerID,
-          'moving': p.isMoving,
-        },
-      )
-      .toList();
-
-  final bombs = model.players
-      .expand((p) => p.getBombs)
-      .map((b) => {'r': b.row, 'c': b.col})
-      .toList();
+  final players = [];
+  for (final player in model.players) {
+    final Map<String,dynamic> p = {
+      'bombRange' : player.bombRadius,
+      'id' : player.playerID,
+      'isDefeated' : !player.alive,
+      'maxBombs' : player.bombLimit,
+      'position': {
+        'x' : player.posX,
+        'y' : player.posY
+      },
+      'speed' : player.v,
+    };
+    players.add(p);
+  }
+ 
+  final bombs = [];
+  for (final player in model.players) {
+    for (final bomb in player.getBombs) {
+      final Map<String,dynamic> b = {
+        "cell" : [bomb.row, bomb.col],
+        "fuse" : bomb.timeDetonation,
+        "owner" : player.playerID,
+        "range" : player.bombRadius
+      };
+      bombs.add(b);
+    }
+  }
 
   final explosions = [];
-  final powerups = [];
-  final softblocks = [];
 
   for (int r = 0; r < model.gridRows; r++) {
     for (int c = 0; c < model.gridCols; c++) {
       final block = model.bombGrid.getBlockAt(r, c);
       if (block is Explosion) {
-        explosions.add({'r': r, 'c': c, 'frame': block.frame});
+        explosions.add({
+          'cell' : [r, c],
+          'duration': block.timeLeft,
+          'ogBomb' : [block.bomb.row, block.bomb.col]
+          });
       }
     }
   }
 
+  final objs = [];
   for (int r = 0; r < model.gridRows; r++) {
+    final row = [];
     for (int c = 0; c < model.gridCols; c++) {
       final block = model.wallGrid.getBlockAt(r, c);
-      if (block is Powerup) {
-        powerups.add({'r': r, 'c': c, 'type': _powerupType(block)});
-      } else if (block is SoftBlock) {
-        softblocks.add({'r': r, 'c': c, 'frame': 0});
+      if (block is SoftBlock) {
+        row.add({'tag' : "SoftBlock"});
+      } 
+      else if (block is HardBlock) {
+        row.add({'tag' : "HardBlock"});
+      }
+      else if (block is FloorBlock) {
+        row.add({'tag' : 'Floor'});
+      } 
+      else if (block is Powerup) {
+        row.add({
+          'contents' : _powerupType(block),
+          'tag': 'PoweredFloor'
+        });
       }
     }
+    objs.add(row);
   }
 
   final state = {
-    'type': 'state',
-    'players': players,
     'bombs': bombs,
+    'cellSize' : tileSize,
     'explosions': explosions,
-    'powerups': powerups,
-    'softblocks': softblocks,
-    'tick': model.ticks,
+    'grid' : {
+      'cols' : gridCols,
+      'rows' : gridRows,
+      'objs' : objs
+    },
+    'isGameDone' : model.isGameDone,
+    'players': players,
+    'ticksPerSec' : 1,
+    'timer': model.ticks,
   };
 
   socket.add(jsonEncode(state));

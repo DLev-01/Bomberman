@@ -31,7 +31,7 @@ class BomberModel {
       }
     }
 
-    if (alive == 1) {
+    if (alive == 1 && players.length > 1) {
       for (Player player in players) {
         if (player.alive) {
           winner = player;

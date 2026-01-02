@@ -24,12 +24,10 @@ class HardBlock implements Block {
 }
 
 class SoftBlock implements Block {
-  int _frame = 0;
   SoftBlock();
 
   @override
   bool onEnter(Player player) => false;
   @override
   String get name => "Soft";
-  int get frame => _frame;
 }
