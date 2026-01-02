@@ -14,18 +14,27 @@ class BomberModel {
 
   void updateObjects() {
     if (isGameDone) return;
+
     _ticksLeft--;
+    if (_ticksLeft <= 0){
+      isGameDone = true;
+      return;
+    }
 
     _updateBombs();
-    _updateExplosions();
     _updatePlayer();
+    _updateExplosions();
     _updatePowerups();
   }
 
   void _updatePlayer() {
     int alive = players.length;
+
     for (Player player in players) {
       _checkPlayerDeath(player);
+    }
+
+    for (Player player in players) {
       if (!player.alive) {
         alive--;
       }
@@ -36,12 +45,10 @@ class BomberModel {
         if (player.alive) {
           winner = player;
           isGameDone = true;
-          return;
         }
       }
     } else if (alive == 0) {
       isGameDone = true;
-      return;
     }
   }
 
