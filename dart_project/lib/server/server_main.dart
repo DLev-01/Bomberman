@@ -17,9 +17,7 @@ void main(List<String> args) async {
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
   print("SERVER LISTENING ON PORT $port");
   BomberModel model = _initializeGame();
-  bool gameOver = false;
-  // String? gameResult;
-  // Timer? endTimer;
+  Timer? gameLoop;
 
   server.listen((HttpRequest req) async {
     if (clients.length > 2) {
@@ -36,16 +34,20 @@ void main(List<String> args) async {
 
     socket.listen((message) {
       final pid = socketPlayer[socket]!;
-      if (!gameOver) {
+      if (!model.isGameDone) {
         _handleClientMessage(model, message, pid);
       }
     });
 
     if (clients.length == 2) {
-      Timer.periodic(Duration(milliseconds: 25), (_) {
+      gameLoop = Timer.periodic(Duration(milliseconds: 25), (t) {
         model.updateObjects();
         for (var s in clients) {
           _sendState(model, s);
+        }
+        
+        if (model.isGameDone){
+          t.cancel();
         }
       });
     }
