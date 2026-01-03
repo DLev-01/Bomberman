@@ -21,14 +21,6 @@ import qualified Data.ByteString.Lazy as BSL -- Added for efficient JSON decodin
 
 type Id = Int
 
-data PlayerCommand = PlayerCommand
-  { playerID :: Id
-  , action   :: String
-  } deriving (Show, Generic)
-
--- Auto-generate the parser
-instance FromJSON PlayerCommand
-
 data Client = Client {
   cid :: Id,
   conn :: WS.Connection
@@ -102,26 +94,19 @@ application state pending = do
 
 talk :: Client -> MVar ServerState -> IO ()
 talk client state = forever $ do
-  msg <- WS.receiveData client.conn :: IO BSL.ByteString
-  
-  case decode msg :: Maybe PlayerCommand of
-    Nothing -> do
-      T.putStrLn $ "Error: Received invalid JSON from Client " <> T.pack (show client.cid)
-    
-    Just cmd -> do
-      let 
-        pid = cmd.playerID
-        act = cmd.action
+  msg <- WS.receiveData client.conn :: IO Text
 
-      case act of
-        "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid North) s.game}
-        "A"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid West) s.game}
-        "S"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid South) s.game}
-        "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid East) s.game}
-        "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb pid) s.game}
-        _      -> putStrLn $ "Unknown action received: " ++ act
-      
-      broadcast =<< readMVar state
+  let pid = client.cid
+
+  case msg of
+    "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid North) s.game}
+    "A"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid West) s.game}
+    "S"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid South) s.game}
+    "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid East) s.game}
+    "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb pid) s.game}
+    _      -> putStrLn $ "Unknown action received: " ++ show msg
+    
+  broadcast =<< readMVar state
 
 -- game loops in background until termination
 loopGame :: MVar ServerState -> IO ()
