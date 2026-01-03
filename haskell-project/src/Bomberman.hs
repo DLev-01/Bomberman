@@ -3,7 +3,6 @@
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE NoFieldSelectors #-}
-{-# LANGUAGE RecordWildCards #-}
 
 module Bomberman (
   Vec2(..),
@@ -146,7 +145,17 @@ instance FromJSON BombermanGame where
     ticksPerSec <- v .: "ticksPerSec"
     timer       <- v .: "timer"
     let rng = mkStdGen 0 
-    return BombermanGame{..}
+    return BombermanGame
+      { isGameDone = isGameDone
+      , cellSize = cellSize
+      , grid = grid
+      , players = players
+      , bombs = bombs
+      , explosions = explosions
+      , ticksPerSec = ticksPerSec
+      , timer = timer
+      , rng = rng
+      }
 
 makeBombermanGame :: BombermanGame
 makeBombermanGame = BombermanGame {

@@ -114,7 +114,13 @@ executable client
       bytestring,
       random,
       mtl,
-      stm
+      stm,
+      transformers,
+      wai,
+      wai-middleware-static,
+      wai-app-static,
+      http-types,
+      warp
 
     -- Directories containing source files.
     hs-source-dirs:   client
