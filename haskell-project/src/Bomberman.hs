@@ -3,6 +3,7 @@
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE NoFieldSelectors #-}
+{-# LANGUAGE RecordWildCards #-}
 
 module Bomberman (
   Vec2(..),
@@ -123,6 +124,29 @@ instance ToJSON BombermanGame where
     , "ticksPerSec" .= game.ticksPerSec
     , "timer" .= game.timer
     ] -- excludes rng
+
+instance FromJSON Vec2
+instance FromJSON Direction
+instance FromJSON Grid
+instance FromJSON GridObject
+instance FromJSON PlayerState
+instance FromJSON PowerUp
+instance FromJSON Bomb
+instance FromJSON Explosion
+instance FromJSON Bomberman
+
+instance FromJSON BombermanGame where
+  parseJSON = withObject "BombermanGame" $ \v -> do
+    isGameDone  <- v .: "isGameDone"
+    cellSize    <- v .: "cellSize"
+    grid        <- v .: "grid"
+    players     <- v .: "players"
+    bombs       <- v .: "bombs"
+    explosions  <- v .: "explosions"
+    ticksPerSec <- v .: "ticksPerSec"
+    timer       <- v .: "timer"
+    let rng = mkStdGen 0 
+    return BombermanGame{..}
 
 makeBombermanGame :: BombermanGame
 makeBombermanGame = BombermanGame {
@@ -263,7 +287,7 @@ update = do
 
     timer <- gets (.timer)
     players <- gets (.players)
-    if timer <= 0 || length (filter (\p -> not (p.state == Defeated)) players) <= 0 then do
+    if timer <= 0 || (not (null players) && (length (filter (\p -> not (p.state == Defeated)) players)) <= 0) then do
       modify $ \game -> game {isGameDone = True}
     else do
       modify $ \game -> game {timer = game.timer - 1}
