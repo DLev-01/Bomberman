@@ -55,6 +55,7 @@ class BomberController implements ViewObserver {
 
   @override
   void initGrid() {
+    // RENDER MENU SCREEN HERE (IF EVER)
     for (int r = 0; r < gridRows; r++) {
       for (int c = 0; c < gridCols; c++) {
         _view.addFloorBlock(r, c);
@@ -232,17 +233,12 @@ class BomberController implements ViewObserver {
   // }
 
   @override
-  void onMove(Dir direction) {
-    _socket.sink.add(jsonEncode({'type': 'move', 'dir': direction.name}));
-  }
-
-  @override
-  void onStop() {
-    _socket.sink.add(jsonEncode({'type': 'stop'}));
+  void onMove(String inp) {
+    _socket.sink.add(jsonEncode({inp}));
   }
 
   @override
   void onPlace() {
-    _socket.sink.add(jsonEncode({'type': 'bomb'}));
+    _socket.sink.add(jsonEncode({"BOMB"}));
   }
 }

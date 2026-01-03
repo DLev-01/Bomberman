@@ -384,15 +384,13 @@ class PlayerSprite extends SpriteComponent
   void update(double dt) {
     super.update(dt);
     if (_keysHeld.contains(LogicalKeyboardKey.keyW)) {
-      game.observer.onMove(Dir.up);
+      game.observer.onMove("W");
     } else if (_keysHeld.contains(LogicalKeyboardKey.keyS)) {
-      game.observer.onMove(Dir.down);
+      game.observer.onMove("S");
     } else if (_keysHeld.contains(LogicalKeyboardKey.keyA)) {
-      game.observer.onMove(Dir.left);
+      game.observer.onMove("A");
     } else if (_keysHeld.contains(LogicalKeyboardKey.keyD)) {
-      game.observer.onMove(Dir.right);
-    } else {
-      game.observer.onStop();
+      game.observer.onMove("D");
     }
 
     if (_keysHeld.contains(LogicalKeyboardKey.space)) {
