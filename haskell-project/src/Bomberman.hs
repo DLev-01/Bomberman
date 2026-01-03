@@ -16,6 +16,7 @@ module Bomberman (
   Bomberman(..),
   BombermanGame(..),
   makeBombermanGame,
+  spawnPlayer,
   update,
   movePlayer,
   spawnBomb
@@ -127,8 +128,8 @@ makeBombermanGame :: BombermanGame
 makeBombermanGame = BombermanGame {
   isGameDone = False,
   cellSize = cellSize,
-  grid = initGrid 13 15,
-  players = players,
+  grid = initGrid nROWS nCOLS,
+  players = [],
   bombs = [],
   explosions = [],
   ticksPerSec = ticksPerSec,
@@ -136,17 +137,16 @@ makeBombermanGame = BombermanGame {
   rng = rng
 } 
   where
+    nROWS = 13
+    nCOLS = 15
     cellSize = 32
     softChance = 0.4
     seed = 67
     ticksPerSec = 40
-    players = [
-      spawnPlayer 1 (1,1) 
-      ]
 
     rng = mkStdGen seed
 
-    playerCells = [(p.position.y `div` cellSize, p.position.x `div` cellSize) | p <- players]
+    playerCells = [(1,1),(1,nCOLS-2),(nROWS-2,1),(nROWS-2,nCOLS-2)]
     
     initGrid :: Int -> Int -> Grid
     initGrid rows cols =
@@ -174,22 +174,37 @@ makeBombermanGame = BombermanGame {
                 else do
                   pure Floor
     
-    spawnPlayer :: Id -> Cell -> Bomberman
-    spawnPlayer bid (r, c) = Bomberman {
-      id = bid,
-      state = Idle,
-      position = Vec2 {
-        x = cellSize*c,
-        y = cellSize*r
-      },
-      targetPos = Vec2 {
-        x = -1,
-        y = -1
-      },
-      speed = 8,
-      maxBombs = 1,
-      bombRange = 1
-    }
+spawnPlayer :: Id -> State BombermanGame ()
+spawnPlayer bid = do
+  game <- get
+  when (length game.players < 4) $ do
+    spawnOn $ [
+      (1,1),
+      (1,game.grid.cols-2),
+      (game.grid.rows-2,1),
+      (game.grid.rows-2,game.grid.cols-2)
+      ] !! length game.players
+  where
+    spawnOn :: (Int, Int) -> State BombermanGame ()
+    spawnOn (r,c) = do
+      cellSize <- gets (.cellSize)
+      let
+        player = Bomberman {
+          id = bid,
+          state = Idle,
+          position = Vec2 {
+            x = cellSize*c,
+            y = cellSize*r
+          },
+          targetPos = Vec2 {
+            x = -1,
+            y = -1
+          },
+          speed = 8,
+          maxBombs = 1,
+          bombRange = 1
+          }
+      modify $ \game -> game {players = game.players <> [player]}
 
 rand :: State BombermanGame Double
 rand = do

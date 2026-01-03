@@ -21,7 +21,12 @@ main :: IO ()
 main = do
   hSetBuffering stdin NoBuffering
   hSetEcho stdin False  -- hide input
-  evalStateT gameLoop makeBombermanGame
+  evalStateT initGame makeBombermanGame
+
+initGame :: StateT BombermanGame IO ()
+initGame = do
+  modify $ execState (spawnPlayer 1)
+  gameLoop 
 
 gameLoop :: StateT BombermanGame IO ()
 gameLoop = do

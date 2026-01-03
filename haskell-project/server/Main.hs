@@ -48,7 +48,10 @@ clientExists :: Client -> ServerState -> Bool
 clientExists client = any ((== fst client) . fst) . (.clients)
 
 addClient :: Client -> ServerState -> ServerState
-addClient client sstate = sstate {clients = client : sstate.clients}
+addClient client sstate = sstate {
+  clients = client : sstate.clients,
+  game = execState (spawnPlayer (length sstate.game.players + 1)) sstate.game
+  }
 
 removeClient :: Client -> ServerState -> ServerState
 removeClient client sstate = sstate {clients = filter ((/= fst client) . fst) sstate.clients} 
