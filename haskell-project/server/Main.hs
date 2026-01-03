@@ -1,11 +1,13 @@
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE NoFieldSelectors #-}
+{-# LANGUAGE DeriveGeneric #-}  -- Added for JSON auto-generation
 
 module Main where
 
 import Bomberman
 import Data.Aeson
+import GHC.Generics (Generic)   -- Added for JSON
 import Data.Char (isPunctuation, isSpace)
 import Data.Text (Text)
 import Control.Exception (finally)
@@ -15,6 +17,16 @@ import Control.Concurrent (MVar, newMVar, modifyMVar_, modifyMVar, readMVar, thr
 import qualified Data.Text as T
 import qualified Data.Text.IO as T 
 import qualified Network.WebSockets as WS
+import qualified Data.ByteString.Lazy as BSL -- Added for efficient JSON decoding
+
+-- 1. Define the JSON structure
+data PlayerCommand = PlayerCommand
+  { playerID :: Int
+  , action   :: String
+  } deriving (Show, Generic)
+
+-- Auto-generate the parser
+instance FromJSON PlayerCommand
 
 type Client = (Text, WS.Connection)
 
@@ -23,27 +35,21 @@ data ServerState = ServerState {
   game :: BombermanGame
 }
 
--- Create a new, initial state:
 newServerState :: ServerState
 newServerState = ServerState {
   clients = [],
   game = makeBombermanGame
 }
 
--- Get the number of active clients:
 numClients :: ServerState -> Int
 numClients = length . (.clients)
 
--- Check if a user already exists (based on username):
 clientExists :: Client -> ServerState -> Bool
 clientExists client = any ((== fst client) . fst) . (.clients)
 
--- Add a client (this does not check if the client already exists, you should do
--- this yourself using `clientExists`):
 addClient :: Client -> ServerState -> ServerState
 addClient client sstate = sstate {clients = client : sstate.clients}
 
--- Remove a client:
 removeClient :: Client -> ServerState -> ServerState
 removeClient client sstate = sstate {clients = filter ((/= fst client) . fst) sstate.clients} 
 
@@ -52,75 +58,71 @@ broadcast state = do
   forM_ state.clients $ \(_, conn) -> 
     WS.sendTextData conn (encode state.game)
 
--- The main function first creates a new state for the server, then spawns the
--- actual server. For this purpose, we use the simple server provided by
--- `WS.runServer`.
 main :: IO ()
 main = do
   state <- newMVar newServerState
   forkIO $ loopGame state
+  putStrLn "Server listening on 127.0.0.1:15000"
   WS.runServer "127.0.0.1" 15000 $ application state
 
--- Note that `WS.ServerApp` is nothing but a type synonym for
--- `WS.PendingConnection -> IO ()`.
--- Our application starts by accepting the connection. In a more realistic
--- application, you probably want to check the path and headers provided by the
--- pending request.
--- We also fork a pinging thread in the background. This will ensure the connection
--- stays alive on some browsers.
--- Our main application has the type:
+-- In Server.hs
+
 application :: MVar ServerState -> WS.ServerApp
 application state pending = do
+  -- 1. Accept the request immediately
   conn <- WS.acceptRequest pending
+  
+  -- 2. Generate a temporary name (or just use "Player")
+  let clientName = "MisoClient" 
+      client     = (clientName, conn)
+
   WS.withPingThread conn 30 (return ()) $ do
-    msg <- WS.receiveData conn
-    clients <- readMVar state
-    case msg of
-      _ | not (prefix `T.isPrefixOf` msg) ->
-          WS.sendTextData conn ("Wrong announcement" :: Text)
-        | any ($ fst client)
-          [T.null, T.any isPunctuation, T.any isSpace] ->
-          WS.sendTextData conn ("Name cannot " <>
-            "contain punctuation or whitespace, and " <>
-            "cannot be empty" :: Text)
-        | clientExists client clients ->
-          WS.sendTextData conn ("User already exists" :: Text)
-        | otherwise -> flip finally disconnect $ do
-          modifyMVar_ state $ \s -> do
-            let 
-              s' = addClient client s
-            WS.sendTextData conn $
-              "Welcome! Users: " <>
-              T.intercalate ", " (map fst s.clients)
-            pure s'
-          
-          broadcast =<< readMVar state
+      -- 3. Add client to the game state
+      modifyMVar_ state $ \s -> do
+        let s' = addClient client s
+        putStrLn "A Client has connected directly!"
+        pure s'
+      
+      -- 4. Send initial state
+      broadcast =<< readMVar state
 
+      -- 5. Start the loop to listen for their commands
+      -- We use 'finally' to ensure we remove them if they disconnect
+      flip finally (disconnect client) $ do
           talk client state
-        where
-          prefix     = "Hi! I am "
-          client     = (T.drop (T.length prefix) msg, conn)
-          disconnect = do
-            -- Remove client and return new state
-            modifyMVar_ state $ \s -> pure (removeClient client s)
+  
+  where
+    disconnect client = do
+      putStrLn "Client disconnected."
+      modifyMVar_ state $ \s -> pure (removeClient client s)
+      broadcast =<< readMVar state
 
-            broadcast =<< readMVar state
-
--- Continues to read messages from a single client until disconnection.
+-- 2. Updated talk function to handle JSON
 talk :: Client -> MVar ServerState -> IO ()
 talk (user, conn) state = forever $ do
-  msg <- WS.receiveData conn
+  -- Receive data as Lazy ByteString
+  msg <- WS.receiveData conn :: IO BSL.ByteString
   
-  case (msg :: Text) of
-    "W"  -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer 1 North) s.game}
-    "A"  -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer 1 West) s.game}
-    "S"  -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer 1 South) s.game}
-    "D"  -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer 1 East) s.game}
-    _ -> pure () 
-  
-  broadcast =<< readMVar state 
+  -- FIX: Explicitly tell Haskell to decode into 'Maybe PlayerCommand'
+  case decode msg :: Maybe PlayerCommand of
+    Nothing -> do
+        T.putStrLn $ "Error: Received invalid JSON from " <> user
+    
+    Just cmd -> do
+        -- Now the compiler knows 'cmd' is a PlayerCommand, so dot notation works
+        let pid = cmd.playerID
+            act = cmd.action
 
--- Runs game loop in background. Shares state with application
+        case act of
+            "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid North) s.game}
+            "A"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid West) s.game}
+            "S"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid South) s.game}
+            "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid East) s.game}
+            "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb pid) s.game}
+            _      -> putStrLn $ "Unknown action received: " ++ act
+        
+        broadcast =<< readMVar state
+
 loopGame :: MVar ServerState -> IO ()
 loopGame state = forever $ do
   s <- readMVar state
@@ -129,5 +131,5 @@ loopGame state = forever $ do
   modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game}
 
   let
-    second = 1000000  -- µs
+    second = 1000000 
   threadDelay (second `div` s.game.ticksPerSec)

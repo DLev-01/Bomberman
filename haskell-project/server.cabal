@@ -104,13 +104,17 @@ executable client
       ghcjs-dom,
       jsaddle,
       jsaddle-warp,
+      http-conduit,
       websockets, 
-      network, 
+      network,
       aeson, 
       text, 
       stm, 
       containers,
-      bytestring
+      bytestring,
+      random,
+      mtl,
+      stm
 
     -- Directories containing source files.
     hs-source-dirs:   client
