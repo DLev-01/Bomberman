@@ -19,16 +19,20 @@ import qualified Data.Text.IO as T
 import qualified Network.WebSockets as WS
 import qualified Data.ByteString.Lazy as BSL -- Added for efficient JSON decoding
 
--- 1. Define the JSON structure
+type Id = Int
+
 data PlayerCommand = PlayerCommand
-  { playerID :: Int
+  { playerID :: Id
   , action   :: String
   } deriving (Show, Generic)
 
 -- Auto-generate the parser
 instance FromJSON PlayerCommand
 
-type Client = (Text, WS.Connection)
+data Client = Client {
+  cid :: Id,
+  conn :: WS.Connection
+}
 
 data ServerState = ServerState {
   clients :: [Client],
@@ -45,21 +49,21 @@ numClients :: ServerState -> Int
 numClients = length . (.clients)
 
 clientExists :: Client -> ServerState -> Bool
-clientExists client = any ((== fst client) . fst) . (.clients)
+clientExists client = any ((== client.cid) . (.cid)) . (.clients)
 
 addClient :: Client -> ServerState -> ServerState
 addClient client sstate = sstate {
   clients = client : sstate.clients,
-  game = execState (spawnPlayer (length sstate.game.players + 1)) sstate.game
+  game = execState (spawnPlayer client.cid) sstate.game
   }
 
 removeClient :: Client -> ServerState -> ServerState
-removeClient client sstate = sstate {clients = filter ((/= fst client) . fst) sstate.clients} 
+removeClient client sstate = sstate {clients = filter ((/= client.cid) . (.cid)) sstate.clients} 
 
 broadcast :: ServerState -> IO ()
 broadcast state = do
-  forM_ state.clients $ \(_, conn) -> 
-    WS.sendTextData conn (encode state.game)
+  forM_ state.clients $ \client -> 
+    WS.sendTextData client.conn (encode state.game)
 
 main :: IO ()
 main = do
@@ -68,31 +72,27 @@ main = do
   putStrLn "Server listening on 127.0.0.1:15000"
   WS.runServer "127.0.0.1" 15000 $ application state
 
--- In Server.hs
-
 application :: MVar ServerState -> WS.ServerApp
 application state pending = do
-  -- 1. Accept the request immediately
   conn <- WS.acceptRequest pending
-  
-  -- 2. Generate a temporary name (or just use "Player")
-  let clientName = "MisoClient" 
-      client     = (clientName, conn)
+  sstate <- readMVar state
+  let
+    client = Client {
+      cid = numClients sstate + 1,
+      conn = conn
+    }
 
   WS.withPingThread conn 30 (return ()) $ do
-      -- 3. Add client to the game state
-      modifyMVar_ state $ \s -> do
-        let s' = addClient client s
-        putStrLn "A Client has connected directly!"
-        pure s'
-      
-      -- 4. Send initial state
-      broadcast =<< readMVar state
+    modifyMVar_ state $ \s -> do
+      let 
+        s' = addClient client s
+      putStrLn $ "Client " <> show client.cid <> " connected."  
+      pure s'
+    
+    broadcast =<< readMVar state
 
-      -- 5. Start the loop to listen for their commands
-      -- We use 'finally' to ensure we remove them if they disconnect
-      flip finally (disconnect client) $ do
-          talk client state
+    flip finally (disconnect client) $ do
+      talk client state
   
   where
     disconnect client = do
@@ -100,32 +100,30 @@ application state pending = do
       modifyMVar_ state $ \s -> pure (removeClient client s)
       broadcast =<< readMVar state
 
--- 2. Updated talk function to handle JSON
 talk :: Client -> MVar ServerState -> IO ()
-talk (user, conn) state = forever $ do
-  -- Receive data as Lazy ByteString
-  msg <- WS.receiveData conn :: IO BSL.ByteString
+talk client state = forever $ do
+  msg <- WS.receiveData client.conn :: IO BSL.ByteString
   
-  -- FIX: Explicitly tell Haskell to decode into 'Maybe PlayerCommand'
   case decode msg :: Maybe PlayerCommand of
     Nothing -> do
-        T.putStrLn $ "Error: Received invalid JSON from " <> user
+      T.putStrLn $ "Error: Received invalid JSON from Client " <> T.pack (show client.cid)
     
     Just cmd -> do
-        -- Now the compiler knows 'cmd' is a PlayerCommand, so dot notation works
-        let pid = cmd.playerID
-            act = cmd.action
+      let 
+        pid = cmd.playerID
+        act = cmd.action
 
-        case act of
-            "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid North) s.game}
-            "A"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid West) s.game}
-            "S"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid South) s.game}
-            "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid East) s.game}
-            "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb pid) s.game}
-            _      -> putStrLn $ "Unknown action received: " ++ act
-        
-        broadcast =<< readMVar state
+      case act of
+        "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid North) s.game}
+        "A"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid West) s.game}
+        "S"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid South) s.game}
+        "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid East) s.game}
+        "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb pid) s.game}
+        _      -> putStrLn $ "Unknown action received: " ++ act
+      
+      broadcast =<< readMVar state
 
+-- game loops in background until termination
 loopGame :: MVar ServerState -> IO ()
 loopGame state = forever $ do
   s <- readMVar state
@@ -134,5 +132,5 @@ loopGame state = forever $ do
   modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game}
 
   let
-    second = 1000000 
+    second = 1000000  -- µs
   threadDelay (second `div` s.game.ticksPerSec)
