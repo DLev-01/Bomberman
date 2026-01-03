@@ -109,13 +109,21 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
     }
 
     camera.viewport = FixedResolutionViewport(
-      resolution: Vector2(gridCols * tileSize, gridRows * tileSize),
+      resolution: Vector2(
+        (gridCols * tileSize).toDouble(),
+        (gridRows * tileSize).toDouble(),
+      ),
     );
 
     camera.viewfinder.anchor = Anchor.topLeft;
 
     camera.setBounds(
-      Rectangle.fromLTWH(0, 0, gridCols * tileSize, gridRows * tileSize),
+      Rectangle.fromLTWH(
+        0,
+        0,
+        (gridCols * tileSize).toDouble(),
+        (gridRows * tileSize).toDouble(),
+      ),
     );
 
     _readyCompleter.complete();
@@ -167,8 +175,11 @@ class MyWorld extends World with HasGameReference<BomberGame> {
   void addStaticObject(int row, int col, Sprite s, int prio) {
     add(
       StaticBlockSprite(
-        position: Vector2(col * tileSize, row * tileSize),
-        size: Vector2.all(tileSize),
+        position: Vector2(
+          (col * tileSize).toDouble(),
+          (row * tileSize).toDouble(),
+        ),
+        size: Vector2.all(tileSize.toDouble()),
         sprite: s,
         prio: prio,
       ),
@@ -183,8 +194,11 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     }
 
     final obj = BlockSprite(
-      position: Vector2(col * tileSize, row * tileSize),
-      size: Vector2.all(tileSize),
+      position: Vector2(
+        (col * tileSize).toDouble(),
+        (row * tileSize).toDouble(),
+      ),
+      size: Vector2.all(tileSize.toDouble()),
       sprite: s,
       prio: prio,
       name: name,
