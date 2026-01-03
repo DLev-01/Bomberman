@@ -46,7 +46,7 @@ gameLoop = do
     Nothing -> pure ()
     Just player -> do
       done <- gets (.isGameDone)
-      if player.isDefeated || done then do
+      if player.state == Defeated || done then do
         liftIO $ print "GAMEOVER"
         pure ()
       else do

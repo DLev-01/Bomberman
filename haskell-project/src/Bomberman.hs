@@ -9,6 +9,7 @@ module Bomberman (
   Direction(..),
   Grid(..),
   GridObject(..),
+  PlayerState(..),
   PowerUp(..),
   Bomb(..),
   Explosion(..),
@@ -54,6 +55,12 @@ data GridObject
   | PoweredFloor PowerUp
   deriving (Show, Eq, Generic)
 
+data PlayerState
+  = Idle
+  | Moving
+  | Defeated
+  deriving (Show, Eq, Generic)
+
 data PowerUp
   = FireUp
   | BombUp
@@ -75,8 +82,9 @@ data Explosion = Explosion {
 
 data Bomberman = Bomberman {
   id :: !Id,
-  isDefeated :: Bool,
+  state :: PlayerState,
   position :: Vec2,   -- anchored top-left of collision box
+  targetPos :: Vec2,
   speed :: Int,       -- per tick
   maxBombs :: Int,
   bombRange :: Int    -- bomb range in tiles
@@ -98,6 +106,7 @@ instance ToJSON Vec2
 instance ToJSON Direction
 instance ToJSON Grid
 instance ToJSON GridObject
+instance ToJSON PlayerState
 instance ToJSON PowerUp
 instance ToJSON Bomb
 instance ToJSON Explosion
@@ -127,10 +136,10 @@ makeBombermanGame = BombermanGame {
   rng = rng
 } 
   where
-    cellSize = 16
+    cellSize = 32
     softChance = 0.4
     seed = 67
-    ticksPerSec = 8
+    ticksPerSec = 40
     players = [
       spawnPlayer 1 (1,1) 
       ]
@@ -168,12 +177,16 @@ makeBombermanGame = BombermanGame {
     spawnPlayer :: Id -> Cell -> Bomberman
     spawnPlayer bid (r, c) = Bomberman {
       id = bid,
-      isDefeated = False,
+      state = Idle,
       position = Vec2 {
         x = cellSize*c,
         y = cellSize*r
       },
-      speed = 4,
+      targetPos = Vec2 {
+        x = -1,
+        y = -1
+      },
+      speed = 8,
       maxBombs = 1,
       bombRange = 1
     }
@@ -206,6 +219,22 @@ setCell :: Cell -> GridObject -> State BombermanGame ()
 setCell (r,c) obj = 
   modify $ \game -> game {grid = game.grid {objs = updateAt (updateAt (\_ -> obj) c) r game.grid.objs}}
 
+-- Cells in collision with bomberman hitbox
+collidedCells :: Bomberman -> State BombermanGame [Cell]
+collidedCells player = do
+  game <- get
+  let
+    cell x y = (y `div` game.cellSize, x `div` game.cellSize)
+
+    cells :: Vec2 -> [Cell]
+    cells pos = [
+      cell (pos.x) (pos.y),
+      cell (pos.x + game.cellSize - 1) (pos.y),
+      cell (pos.x) (pos.y + game.cellSize - 1),
+      cell (pos.x + game.cellSize - 1) (pos.y + game.cellSize - 1)
+      ]
+  pure (cells player.position)
+
 -- update tick
 update :: State BombermanGame ()
 update = do
@@ -215,10 +244,11 @@ update = do
   when (not igd) $ do
     mapM_ updateBomb =<< gets (.bombs)
     mapM_ updateExplosion =<< gets (.explosions)
+    mapM_ updatePlayer =<< gets (.players)
 
     timer <- gets (.timer)
     players <- gets (.players)
-    if timer <= 0 || length (filter (\p -> not p.isDefeated) players) <= 0 then do
+    if timer <= 0 || length (filter (\p -> not (p.state == Defeated)) players) <= 0 then do
       modify $ \game -> game {isGameDone = True}
     else do
       modify $ \game -> game {timer = game.timer - 1}
@@ -242,6 +272,37 @@ update = do
         modify $ \game -> game {explosions = filter (/= explosion) game.explosions}
       else do
         modify $ \game -> game {explosions = updateIf (\_ -> explosion') (== explosion) game.explosions}
+
+    updatePlayer :: Bomberman -> State BombermanGame ()
+    updatePlayer player = do
+      when (player.state == Moving) $ do
+        if player.position == player.targetPos then do
+          modify $ \game -> game {players = updateIf (\p -> p {state = Idle}) (\p -> p.id == player.id) game.players}
+        else do
+          modify $ \game -> game {players = updateIf (\p -> p {position = p.targetPos}) (\p -> p.id == player.id) game.players}
+          cells <- collidedCells player {position = player.targetPos}
+          mapM_ collideCell cells
+      where
+        collideCell :: Cell -> State BombermanGame ()
+        collideCell (r,c) = do
+          game <- get
+          case (game.grid.objs !! r) !! c of 
+            PoweredFloor pup -> do
+              let
+                powerUp p = case pup of
+                  FireUp -> p {bombRange = p.bombRange + 1}
+                  BombUp -> p {maxBombs = p.maxBombs + 1}
+                  SpeedUp -> p {speed = p.speed + 2}
+
+              setCell (r,c) Floor          
+              modify $ \game' -> game' {
+                players = updateIf powerUp (\p -> p.id == player.id) game'.players
+                }
+            _ -> pure ()
+
+          explosions <- gets (.explosions)
+          when ((r,c) `elem` [e.cell | e <- explosions]) $ do
+            modify $ \game' -> game' {players = updateIf (\p -> p {state = Defeated}) (\p -> p.id == player.id) game'.players}
 
 -- GridObjects in collision with gridbox anchored at top left corner
 getObjs :: BombermanGame -> Vec2 -> [GridObject]
@@ -296,34 +357,16 @@ movePlayer bid dir = do
         
         treadPos pos = takeWhile treadable [pos{x = pos.x+i*dx, y = pos.y+i*dy} | i <- [1..player.speed]]
         
-      when (not player.isDefeated) $ do
-        case reverse (treadPos oldPos) of
-          [] -> pure ()
-          (newPos:_) -> do
-            modify $ \game' -> game' {players = updateIf (\p -> p {position = newPos}) (\p -> p.id == player.id) game'.players}
-            mapM_ collideCell (cells newPos)
-  where
-    collideCell :: Cell -> State BombermanGame ()
-    collideCell (r,c) = do
-      game <- get
-      case (game.grid.objs !! r) !! c of 
-        PoweredFloor pup -> do
-          let
-            powerUp player = case pup of
-              FireUp -> player {bombRange = player.bombRange + 1}
-              BombUp -> player {maxBombs = player.maxBombs + 1}
-              SpeedUp -> player {speed = player.speed + 2}
-
-          setCell (r,c) Floor          
-          modify $ \game' -> game' {
-            players = updateIf powerUp (\p -> p.id == bid) game'.players
+      case reverse (treadPos oldPos) of
+        [] -> pure ()
+        (newPos:_) -> do
+          let 
+            updateP p = p {
+              state = Moving,
+              targetPos = newPos
             }
-        _ -> pure ()
-
-      explosions <- gets (.explosions)
-      when ((r,c) `elem` [e.cell | e <- explosions]) $ do
-        modify $ \game' -> game' {players = updateIf (\p -> p {isDefeated = True}) (\p -> p.id == bid) game'.players}
-
+          modify $ \game' -> game' {players = updateIf updateP (\p -> p.id == player.id) game'.players}
+          
 spawnBomb :: Id -> State BombermanGame ()
 spawnBomb bid = do
   game <- get
