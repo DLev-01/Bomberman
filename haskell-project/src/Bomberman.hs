@@ -84,6 +84,7 @@ data Explosion = Explosion {
 data Bomberman = Bomberman {
   id :: !Id,
   state :: PlayerState,
+  facing :: Direction,
   position :: Vec2,   -- anchored top-left of collision box
   targetPos :: Vec2,
   speed :: Int,       -- per tick
@@ -225,6 +226,7 @@ spawnPlayer bid = do
         player = Bomberman {
           id = bid,
           state = Idle,
+          facing = South,
           position = Vec2 {
             x = cellSize*c,
             y = cellSize*r
@@ -307,8 +309,8 @@ update = do
       let 
         bomb' = bomb {fuse = bomb.fuse - 1}
       if bomb'.fuse <= 0 then do
-        explodeBomb bomb
         modify $ \game -> game {bombs = filter (/= bomb) game.bombs}
+        explodeBomb bomb
       else do
         modify $ \game -> game {bombs = updateIf (\_ -> bomb') (== bomb) game.bombs}
     
@@ -370,50 +372,54 @@ movePlayer bid dir = do
   case find (\b -> b.id == bid) game.players of
     Nothing -> pure ()
     Just player -> do
-      let 
-        (dx, dy) = case dir of
-          North -> (0, -1)
-          West -> (-1, 0)
-          East -> (1, 0)
-          South -> (0, 1)
+      when (player.state /= Defeated) $ do
+        let 
+          (dx, dy) = case dir of
+            North -> (0, -1)
+            West -> (-1, 0)
+            East -> (1, 0)
+            South -> (0, 1)
 
-        oldPos = player.position
+          oldPos = player.position
 
-        cell x y = (y `div` game.cellSize, x `div` game.cellSize)
+          cell x y = (y `div` game.cellSize, x `div` game.cellSize)
 
-        cells :: Vec2 -> [Cell]
-        cells pos = [
-          cell (pos.x) (pos.y),
-          cell (pos.x + game.cellSize - 1) (pos.y),
-          cell (pos.x) (pos.y + game.cellSize - 1),
-          cell (pos.x + game.cellSize - 1) (pos.y + game.cellSize - 1)
-          ]
-                
-        walkable obj = case obj of 
-          Floor -> True
-          PoweredFloor _ ->  True
-          _ -> False
+          cells :: Vec2 -> [Cell]
+          cells pos = [
+            cell (pos.x) (pos.y),
+            cell (pos.x + game.cellSize - 1) (pos.y),
+            cell (pos.x) (pos.y + game.cellSize - 1),
+            cell (pos.x + game.cellSize - 1) (pos.y + game.cellSize - 1)
+            ]
+                  
+          walkable obj = case obj of 
+            Floor -> True
+            PoweredFloor _ ->  True
+            _ -> False
 
-        collidedBombs :: Vec2 -> [Bomb]
-        collidedBombs pos =  filter (\b -> b.cell `elem` (cells pos)) game.bombs
+          collidedBombs :: Vec2 -> [Bomb]
+          collidedBombs pos =  filter (\b -> b.cell `elem` (cells pos)) game.bombs
 
-        ocb = collidedBombs oldPos
+          ocb = collidedBombs oldPos
 
-        treadable pos =
-          all walkable (getObjs game pos)
-          && (null (collidedBombs pos) || ocb == collidedBombs pos)
-        
-        treadPos pos = takeWhile treadable [pos{x = pos.x+i*dx, y = pos.y+i*dy} | i <- [1..player.speed]]
-        
-      case reverse (treadPos oldPos) of
-        [] -> pure ()
-        (newPos:_) -> do
-          let 
-            updateP p = p {
-              state = Moving,
-              targetPos = newPos
-            }
-          modify $ \game' -> game' {players = updateIf updateP (\p -> p.id == player.id) game'.players}
+          treadable pos =
+            all walkable (getObjs game pos)
+            && (null (collidedBombs pos) || ocb == collidedBombs pos)
+          
+          treadPos pos = takeWhile treadable [pos{x = pos.x+i*dx, y = pos.y+i*dy} | i <- [1..player.speed]]
+
+        -- Change facing regardless        
+        modify $ \game' -> game' {players = updateIf (\p -> p {facing = dir}) (\p -> p.id == player.id) game'.players}
+    
+        case reverse (treadPos oldPos) of
+          [] -> pure ()
+          (newPos:_) -> do
+            let 
+              updateP p = p {
+                state = Moving,
+                targetPos = newPos
+              }
+            modify $ \game' -> game' {players = updateIf updateP (\p -> p.id == player.id) game'.players}
           
 spawnBomb :: Id -> State BombermanGame ()
 spawnBomb bid = do
@@ -421,20 +427,21 @@ spawnBomb bid = do
   case find (\b -> b.id == bid) game.players of
     Nothing -> pure ()
     Just bomber -> do
-      let
-        -- Get closest cell to center 
-        r = (bomber.position.y + (game.cellSize `div` 2)) `div` game.cellSize
-        c = (bomber.position.x + (game.cellSize `div` 2)) `div` game.cellSize
+      when (bomber.state /= Defeated) $ do
+        let
+          -- Get closest cell to center 
+          r = (bomber.position.y + (game.cellSize `div` 2)) `div` game.cellSize
+          c = (bomber.position.x + (game.cellSize `div` 2)) `div` game.cellSize
 
-        bomb = Bomb {
-          owner = bomber.id,
-          cell = (r,c),
-          range = bomber.bombRange,
-          fuse = game.ticksPerSec
-        }
+          bomb = Bomb {
+            owner = bomber.id,
+            cell = (r,c),
+            range = bomber.bombRange,
+            fuse = game.ticksPerSec
+          }
 
-      when (length (filter (\b -> b.owner == bomber.id) game.bombs) < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor) $ do 
-        modify $ \game' -> game' {bombs = game'.bombs <> [bomb]}
+        when (length (filter (\b -> b.owner == bomber.id) game.bombs) < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor) $ do 
+          modify $ \game' -> game' {bombs = game'.bombs <> [bomb]}
 
 explodeBomb :: Bomb -> State BombermanGame ()
 explodeBomb bomb = do
@@ -497,5 +504,12 @@ explodeBomb bomb = do
           modify $ \game' -> game' {
             explosions = game'.explosions <> [explosion]
             }
+
+      players <- gets (.players)
+      (flip mapM_) players $ \player -> do
+        cells <- collidedCells player
+        when ((r,c) `elem` cells) $ do
+          modify $ \game' -> game' {players = updateIf (\p -> p {state = Defeated}) (\p -> p.id == player.id) game'.players}
       
+      -- Chain bombs (exploding bomb should have been removed first)
       mapM_ explodeBomb =<< gets (filter (\b -> b.cell == (r,c) && b /= bomb) . (.bombs))

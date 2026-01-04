@@ -88,7 +88,7 @@ executable client
     default-extensions: DeriveGeneric
 
     -- .hs or .lhs file containing the Main module.
-    main-is:          Main.hs
+    main-is:          Main2.hs
 
     -- Modules included in this executable, other than Main.
     -- other-modules:
@@ -184,4 +184,7 @@ test-suite server-test
     build-depends:
       base ^>=4.21.0.0,
       haskell-project,
-      mtl
+      mtl,
+      miso,
+      jsaddle,
+      containers
