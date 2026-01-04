@@ -147,17 +147,9 @@ executable server
     build-depends:
       base ^>=4.21.0.0,
       haskell-project,
-      miso,
-      ghcjs-dom,
-      jsaddle,
-      jsaddle-warp,
       websockets, 
-      network, 
       aeson, 
       text, 
-      stm, 
-      containers,
-      bytestring,
       mtl
 
     -- Directories containing source files.

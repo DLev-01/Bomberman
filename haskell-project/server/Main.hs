@@ -7,17 +7,12 @@ module Main where
 
 import Bomberman
 import Data.Aeson
-import GHC.Generics (Generic)   -- Added for JSON
-import Data.Char (isPunctuation, isSpace)
 import Data.Text (Text)
 import Control.Exception (finally)
 import Control.Monad (forM_, forever)
 import Control.Monad.State (execState)
-import Control.Concurrent (MVar, newMVar, modifyMVar_, modifyMVar, readMVar, threadDelay, forkIO)
-import qualified Data.Text as T
-import qualified Data.Text.IO as T 
+import Control.Concurrent (MVar, newMVar, modifyMVar_, readMVar, threadDelay, forkIO)
 import qualified Network.WebSockets as WS
-import qualified Data.ByteString.Lazy as BSL -- Added for efficient JSON decoding
 
 type Id = Int
 
@@ -60,7 +55,7 @@ broadcast state = do
 main :: IO ()
 main = do
   state <- newMVar newServerState
-  forkIO $ loopGame state
+  _ <- forkIO $ loopGame state
   putStrLn "Server listening on 127.0.0.1:15000"
   WS.runServer "127.0.0.1" 15000 $ application state
 
@@ -96,7 +91,8 @@ talk :: Client -> MVar ServerState -> IO ()
 talk client state = forever $ do
   msg <- WS.receiveData client.conn :: IO Text
 
-  let pid = client.cid
+  let 
+    pid = client.cid
 
   case msg of
     "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid North) s.game}

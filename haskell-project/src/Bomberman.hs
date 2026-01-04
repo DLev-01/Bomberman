@@ -166,7 +166,7 @@ makeBombermanGame = BombermanGame {
   bombs = [],
   explosions = [],
   ticksPerSec = ticksPerSec,
-  timer = ticksPerSec * 60,
+  timer = ticksPerSec * 60 * 15,
   rng = rng
 } 
   where
@@ -288,18 +288,18 @@ update :: State BombermanGame ()
 update = do
   _ <- rand   -- update randomizer (to keep things interesting)
 
-  igd <- gets (.isGameDone)
-  when (not igd) $ do
+  game <- get
+  when (not game.isGameDone && not (null game.players)) $ do
     mapM_ updateBomb =<< gets (.bombs)
     mapM_ updateExplosion =<< gets (.explosions)
     mapM_ updatePlayer =<< gets (.players)
 
     timer <- gets (.timer)
     players <- gets (.players)
-    if timer <= 0 || (not (null players) && (length (filter (\p -> not (p.state == Defeated)) players)) <= 0) then do
-      modify $ \game -> game {isGameDone = True}
+    if timer <= 0 || length (filter (\p -> not (p.state == Defeated)) players) <= 0 then do
+      modify $ \game' -> game' {isGameDone = True}
     else do
-      modify $ \game -> game {timer = game.timer - 1}
+      modify $ \game' -> game' {timer = game'.timer - 1}
 
   where
     updateBomb :: Bomb -> State BombermanGame ()
@@ -340,7 +340,7 @@ update = do
                 powerUp p = case pup of
                   FireUp -> p {bombRange = p.bombRange + 1}
                   BombUp -> p {maxBombs = p.maxBombs + 1}
-                  SpeedUp -> p {speed = p.speed + 2}
+                  SpeedUp -> p {speed = p.speed + 4}
 
               setCell (r,c) Floor          
               modify $ \game' -> game' {
@@ -443,12 +443,15 @@ explodeBomb bomb = do
     (r,c) = bomb.cell
     drdc = [(-1,0),(1,0),(0,-1),(0,1)]
 
-    explodable (rr, cc) =
+    takeUntil :: [Cell] -> [Cell]
+    takeUntil [] = []
+    takeUntil ((rr,cc):rcs) =
       case (game.grid.objs !! rr) !! cc of
-        HardBlock -> False
-        _ -> True
+        HardBlock -> []
+        SoftBlock -> [(rr,cc)]
+        _ -> (rr,cc) : takeUntil rcs
 
-    ray (dr, dc) = takeWhile explodable [(r+i*dr,c+i*dc) | i <- [1..bomb.range]]
+    ray (dr, dc) = takeUntil [(r+i*dr,c+i*dc) | i <- [1..bomb.range]]
 
     cells = (r,c) : concatMap ray drdc
   
