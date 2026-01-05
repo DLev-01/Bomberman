@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE NoFieldSelectors #-}
-{-# LANGUAGE DeriveGeneric #-}  -- Added for JSON auto-generation
+{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 
 module Server where
@@ -10,7 +10,7 @@ import Bomberman
 import Data.Aeson
 import Data.Text (Text)
 import Control.Exception (finally)
-import Control.Monad (forM_, forever)
+import Control.Monad (forM_, forever, when)
 import Control.Monad.State (execState)
 import Control.Concurrent (MVar, newMVar, modifyMVar_, readMVar, threadDelay, forkIO)
 import qualified Network.WebSockets as WS
@@ -82,8 +82,6 @@ application state pending = do
       putStrLn $ "Client " <> show client.cid <> " connected."  
       pure s'
     
-    broadcast =<< readMVar state
-
     flip finally (disconnect client) $ do
       talk client state
   
@@ -95,6 +93,9 @@ application state pending = do
 
 talk :: Client -> MVar ServerState -> IO ()
 talk client state = forever $ do
+  -- sstate <- readMVar state
+  broadcast =<< readMVar state
+
   msg <- WS.receiveData client.conn :: IO Text
 
   let 
@@ -107,8 +108,6 @@ talk client state = forever $ do
     "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid East) s.game}
     "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb pid) s.game}
     _      -> putStrLn $ "Unknown action received: " ++ show msg
-    
-  broadcast =<< readMVar state
 
 -- game loops in background until termination
 loopGame :: MVar ServerState -> IO ()

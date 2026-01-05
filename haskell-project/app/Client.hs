@@ -264,25 +264,21 @@ update (MsgSetTime milli) = do
   when (diff * fromIntegral model.game.ticksPerSec >= 1000) $ do
     -- Handle Input
     if keyPressed 38 || keyPressed 87 then do
-      -- M.modify $ \model' -> model' {game = execState (movePlayer 1 North) model'.game}
       M.io $ M.liftIO $ do
         conn <- readMVar connMVar
         WS.sendTextData conn ("W" :: T.Text)
         pure MsgNoOp
     else if keyPressed 40 || keyPressed 83 then do
-      -- M.modify $ \model' -> model' {game = execState (movePlayer 1 South) model'.game}
       M.io $ M.liftIO $ do
         conn <- readMVar connMVar
         WS.sendTextData conn ("S" :: T.Text)
         pure MsgNoOp
     else if keyPressed 37 || keyPressed 65 then do
-      -- M.modify $ \model' -> model' {game = execState (movePlayer 1 West) model'.game}
       M.io $ M.liftIO $ do
         conn <- readMVar connMVar
         WS.sendTextData conn ("A" :: T.Text)
         pure MsgNoOp
     else if keyPressed 39 || keyPressed 68 then do
-      -- M.modify $ \model' -> model' {game = execState (movePlayer 1 East) model'.game}
       M.io $ M.liftIO $ do
         conn <- readMVar connMVar
         WS.sendTextData conn ("D" :: T.Text)
@@ -291,20 +287,11 @@ update (MsgSetTime milli) = do
       pure ()
 
     when (keyPressed 32) $ do
-      -- M.modify $ \model' -> model' {game = execState (spawnBomb 1) model'.game}
       M.io $ M.liftIO $ do
         conn <- readMVar connMVar
         WS.sendTextData conn ("BOMB" :: T.Text)
         pure MsgNoOp
         
-    -- M.modify $ \model' ->
-    --   model'
-    --     { time = model'.time + diff
-    --     , lastMilli = milli
-    --     , tick = model'.tick + 1
-    --     , game = execState Bomberman.update model'.game
-    --     }
-    
     -- Play sounds based on final updated model
     model' <- M.get
     when (length model.game.explosions < length model'.game.explosions) $ do
