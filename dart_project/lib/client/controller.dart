@@ -7,31 +7,14 @@ import 'package:dart_project/client/observer.dart';
 
 String getPlayerSpriteOrientation(Dir dir) {
   switch (dir) {
-    case Dir.up:
+    case Dir.north:
       return 'back';
-    case Dir.down:
+    case Dir.south:
       return 'front';
-    case Dir.left:
+    case Dir.west:
       return 'left';
-    case Dir.right:
+    case Dir.east:
       return 'right';
-  }
-}
-
-Dir? getFacing(int px, int py, int tx, int ty) {
-  int dx = tx - px;
-  int dy = ty - py;
-
-  if (dx > 0) {
-    return Dir.right;
-  } else if (dx < 0) {
-    return Dir.left;
-  } else if (dy > 0) {
-    return Dir.down;
-  } else if (dy < 0) {
-    return Dir.up;
-  } else {
-    return null;
   }
 }
 
@@ -97,37 +80,25 @@ class BomberController implements ViewObserver {
     for (int i = 0; i < players.length; i++) {
       final curr = players[i];
       final currPos = curr['position'];
-      final targetPos = curr['targetPos'];
-      Dir? currFacing = getFacing(
-        currPos['x'],
-        currPos['y'],
-        targetPos['x'],
-        targetPos['y'],
+      String cFacing = curr['facing'];
+      Dir currFacing = Dir.values.firstWhere(
+        (d) => d.name == cFacing.toLowerCase(),
       );
 
       final prev = _lastPlayers[i];
-      final prevPos = prev['position'];
-      final prevTargetPos = prev['targetPos'];
-      Dir? prevFacing = getFacing(
-        prevPos['x'],
-        prevPos['y'],
-        prevTargetPos['x'],
-        prevTargetPos['y'],
+      String pFacing = prev['facing'];
+      Dir prevFacing = Dir.values.firstWhere(
+        (d) => d.name == pFacing.toLowerCase(),
       );
 
       _view.updatePlayerAtIndex(
         curr['id'],
         currPos['x'],
         currPos['y'],
-        currFacing == null
-            ? prevFacing == null
-                  ? "front"
-                  : getPlayerSpriteOrientation(prevFacing)
-            : getPlayerSpriteOrientation(currFacing),
+        getPlayerSpriteOrientation(currFacing),
         prevFacing != currFacing,
         curr['state'] == "Moving",
-        // curr['alive'],
-        true,
+        !curr['isDefeated'],
       );
     }
 

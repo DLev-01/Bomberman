@@ -16,9 +16,8 @@ class BomberModel {
     if (isGameDone) return;
 
     _ticksLeft--;
-    if (_ticksLeft <= 0){
+    if (_ticksLeft <= 0) {
       isGameDone = true;
-      return;
     }
 
     _updateBombs();
@@ -53,7 +52,7 @@ class BomberModel {
   }
 
   void _checkPlayerDeath(Player player) {
-    for (Pair cell in player.currCollidingCells) {
+    for (Cell cell in player.currCollidingCells) {
       if (bombGrid.getBlockAt(cell.first, cell.second) is Explosion) {
         player.die(); // :(
       }

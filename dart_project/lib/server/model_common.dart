@@ -11,12 +11,11 @@ export 'dart:math';
 
 import 'package:dart_project/constants.dart';
 
-class Pair {
+class Cell {
   final int _x;
   final int _y;
-  Pair(this._x, this._y);
+  Cell(this._x, this._y);
 
   int get first => _x;
   int get second => _y;
 }
-

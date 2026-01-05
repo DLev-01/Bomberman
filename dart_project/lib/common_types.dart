@@ -1,1 +1,1 @@
-enum Dir { up, down, left, right }
+enum Dir { north, south, west, east }

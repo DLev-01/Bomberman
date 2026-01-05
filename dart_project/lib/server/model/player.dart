@@ -4,7 +4,6 @@ class Player {
   late int _x;
   late int _y;
   late final int _id;
-  final double _hitbox = 24;
 
   int v;
   bool _alive = true;
@@ -16,7 +15,7 @@ class Player {
   List<Bomb> bombsToExplode = [];
   final List<Bomb> _bombs = [];
 
-  Dir _facing = Dir.up;
+  Dir _facing = Dir.north;
 
   Player(this._x, this._y, this.v, this._id);
 
@@ -24,7 +23,7 @@ class Player {
     // print(
     //   "BASE POSITION IS: ($dx, $dy) => (${(dx ~/ tileSize)}, ${(dy ~/ tileSize)})",
     // );
-    for (Pair p in _collidingCells(dx, dy)) {
+    for (Cell p in _collidingCells(dx, dy)) {
       Block currBlock = g.getBlockAt(p.first, p.second);
       if (!currBlock.onEnter(this)) {
         // print("COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})");
@@ -39,31 +38,20 @@ class Player {
     return true;
   }
 
-  List<Pair> _collidingCells(int dx, int dy) {
-    int delta = (_hitbox / 2).floor();
-    Pair tbHitbox = Pair(dx - delta, dx + delta);
-    Pair lrHitbox = Pair(dy - delta, dy + delta);
+  // anchored top-left
+  List<Cell> _collidingCells(int dx, int dy) {
+    Cell top = Cell(dx, dy);
+    Cell right = Cell(dx + (tileSize - 1), dy);
+    Cell bottom = Cell(dx, dy + (tileSize - 1));
+    Cell bottomRight = Cell(dx + (tileSize - 1), dy + (tileSize - 1));
 
-    int startRow = tbHitbox.first;
-    int endRow = tbHitbox.second;
-    int startCol = lrHitbox.first;
-    int endCol = lrHitbox.second;
-
-    List<Pair> ret = [];
-
-    for (int r = max(0, startRow); r <= min(endRow, gridRows - 1); r++) {
-      for (int c = max(0, startCol); c <= min(endCol, gridCols - 1); c++) {
-        ret.add(Pair(r, c));
-      }
-    }
-
-    return ret;
+    return [top, right, bottom, bottomRight];
   }
 
-  List<Pair> _playerInitArea() {
-    Pair pos = Pair(_x, _y);
+  List<Cell> _playerInitArea() {
+    Cell pos = Cell(_x, _y);
 
-    List<Pair> ret = [];
+    List<Cell> ret = [];
 
     for (
       int r = max(0, pos.first - 1);
@@ -75,7 +63,7 @@ class Player {
         c <= min(pos.second + 1, gridCols - 1);
         c++
       ) {
-        ret.add(Pair(r, c));
+        ret.add(Cell(r, c));
       }
     }
 
@@ -87,16 +75,16 @@ class Player {
     int oldY = _y;
 
     switch (dir) {
-      case Dir.up:
+      case Dir.north:
         if (_canMove(_x - v, _y, g) && _canMove(_x - v, _y, bg)) _x -= v;
         break;
-      case Dir.left:
+      case Dir.west:
         if (_canMove(_x, _y - v, g) && _canMove(_x, _y - v, bg)) _y -= v;
         break;
-      case Dir.down:
+      case Dir.south:
         if (_canMove(_x + v, _y, g) && _canMove(_x + v, _y, bg)) _x += v;
         break;
-      case Dir.right:
+      case Dir.east:
         if (_canMove(_x, _y + v, g) && _canMove(_x, _y + v, bg)) _y += v;
         break;
     }
@@ -113,7 +101,7 @@ class Player {
   }
 
   bool placeBomb(Grid bg) {
-    Pair pos = Pair(_x, _y);
+    Cell pos = Cell(_x, _y);
     int r = pos.first, c = pos.second;
     Bomb bomb = NormalBomb(r, c, bombRadius);
 
@@ -135,7 +123,7 @@ class Player {
   }
 
   bool _isBombColliding(Bomb bomb) {
-    for (Pair p in _collidingCells(_x, _y)) {
+    for (Cell p in _collidingCells(_x, _y)) {
       if (bomb.row == p.first && bomb.col == p.second) {
         return true;
       }
@@ -160,6 +148,6 @@ class Player {
   bool get isMoving => _isMoving;
 
   List<Bomb> get getBombs => _bombs;
-  List<Pair> get playerInitArea => _playerInitArea();
-  List<Pair> get currCollidingCells => _collidingCells(_x, _y);
+  List<Cell> get playerInitArea => _playerInitArea();
+  List<Cell> get currCollidingCells => _collidingCells(_x, _y);
 }
