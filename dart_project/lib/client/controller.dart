@@ -164,7 +164,7 @@ class BomberController implements ViewObserver {
               'bomb',
               gameTicks % 10 == 0,
             )
-          : _view.addBomb(curr['cell'][0], curr['cell'][1]);
+          : _view.addBomb(curr['cell'][0], curr['cell'][1], "bomb1.png");
     }
 
     _lastBombs = next;
@@ -176,16 +176,25 @@ class BomberController implements ViewObserver {
 
     for (final old in _lastExplosions) {
       if (!next.any(
-        (e) => e['cell'][0] == old['cell'][0] && e['cell'][1] == old['cell'][1],
+        (e) =>
+            e['cell'][0] == old['cell'][0] &&
+            e['cell'][1] == old['cell'][1] &&
+            e['ogBomb'][0] == old['ogBomb'][0] &&
+            e['ogBomb'][1] == old['ogBomb'][1],
       )) {
-        _view.removeObject(old['cell'][0], old['cell'][1]);
+        int cRow = old['cell'][0], cCol = old['cell'][1];
+        int ogRow = old['ogBomb'][0], ogCol = old['ogBomb'][1];
+        _view.removeObject(cRow, cCol, key: "$cRow,$cCol,$ogRow,$ogCol");
       }
     }
 
     for (final curr in next) {
       final exists = _lastExplosions.any(
         (e) =>
-            e['cell'][0] == curr['cell'][0] && e['cell'][1] == curr['cell'][1],
+            e['cell'][0] == curr['cell'][0] &&
+            e['cell'][1] == curr['cell'][1] &&
+            e['ogBomb'][0] == curr['ogBomb'][0] &&
+            e['ogBomb'][1] == curr['ogBomb'][1],
       );
 
       int cRow = curr['cell'][0], cCol = curr['cell'][1];
@@ -198,21 +207,16 @@ class BomberController implements ViewObserver {
               curr['cell'][1],
               orientation,
               gameTicks % 6 == 0,
+              key: "$cRow,$cCol,$ogRow,$ogCol",
             )
           : _view.addExplosion(
               curr['cell'][0],
               curr['cell'][1],
               "${orientation}0.png",
+              "$cRow,$cCol,$ogRow,$ogCol",
             );
     }
-    _lastExplosions = next
-        .map(
-          (e) => {
-            'cell': List<int>.from(e['cell']),
-            'ogBomb': List<int>.from(e['ogBomb']),
-          },
-        )
-        .toList();
+    _lastExplosions = next;
   }
 
   void _syncPowerUps(List<dynamic> powerups, int gameTicks) {

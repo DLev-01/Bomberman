@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:dart_project/common_types.dart';
 import 'package:dart_project/client/observer.dart';
 import 'package:flame/camera.dart';
 import 'package:flame/events.dart';
@@ -47,17 +46,23 @@ class BombermanView {
     }
   }
 
-  void updateObject(int row, int col, String obj, bool turnNextFrame) {
-    _game?.updateObject(row, col, obj, turnNextFrame);
+  void updateObject(
+    int row,
+    int col,
+    String obj,
+    bool turnNextFrame, {
+    String key = "",
+  }) {
+    _game?.updateObject(row, col, obj, turnNextFrame, key);
   }
 
-  void removeObject(int row, int col) {
-    _game?.removeObject(row, col);
+  void removeObject(int row, int col, {String key = ""}) {
+    _game?.removeObject(row, col, key);
   }
 
   void addSoftBlock(int row, int col, String img) {
     Sprite softBlock = _sprites[img]!;
-    _game?.addObject(row, col, softBlock, 1, 'softblock');
+    _game?.addObject(row, col, softBlock, 1);
   }
 
   void addHardBlock(int row, int col) {
@@ -70,22 +75,19 @@ class BombermanView {
     _game?.addStaticObject(row, col, floorBlock, 0);
   }
 
-  void addBomb(int row, int col) {
+  void addBomb(int row, int col, String img) {
     // print("Adding Bomb...");
-    _game?.addObject(row, col, _sprites['bomb1.png']!, 1, 'bomb');
+    Sprite bomb = _sprites[img]!;
+    _game?.addObject(row, col, bomb, 1);
   }
 
   void addPowerUp(int row, int col, String img) {
-    _game?.addObject(row, col, _sprites[img]!, 1, 'powerup');
+    _game?.addObject(row, col, _sprites[img]!, 1);
   }
 
-  void addExplosion(int row, int col, String img) {
+  void addExplosion(int row, int col, String img, String key) {
     // print("Adding Explosion...");
-    _game?.addObject(row, col, _sprites[img]!, 1, 'explosion');
-  }
-
-  void removeAllExplosions() {
-    _game?.removeAllExplosions();
+    _game?.addObject(row, col, _sprites[img]!, 1, key: key);
   }
 }
 
@@ -144,18 +146,21 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
   void addStaticObject(int row, int col, Sprite s, int p) =>
       (world as MyWorld).addStaticObject(row, col, s, p);
 
-  void addObject(int row, int col, Sprite s, int p, String name) =>
-      (world as MyWorld).addObject(row, col, s, p, name);
+  void addObject(int row, int col, Sprite s, int p, {String key = ""}) =>
+      (world as MyWorld).addObject(row, col, s, p, key);
 
-  void updateObject(int row, int col, String obj, bool turnNextFrame) =>
-      (world as MyWorld).updateObject(row, col, obj, turnNextFrame);
+  void updateObject(
+    int row,
+    int col,
+    String obj,
+    bool turnNextFrame,
+    String key,
+  ) => (world as MyWorld).updateObject(row, col, obj, turnNextFrame, key);
 
   void removePlayer(int id) => (world as MyWorld).removePlayer(id);
 
-  void removeObject(int row, int col) =>
-      (world as MyWorld).removeObject(row, col);
-
-  void removeAllExplosions() => (world as MyWorld).removeAllExplosions();
+  void removeObject(int row, int col, String key) =>
+      (world as MyWorld).removeObject(row, col, key);
 }
 
 class MyWorld extends World with HasGameReference<BomberGame> {
@@ -193,12 +198,11 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     }
   }
 
-  void addObject(int row, int col, Sprite s, int prio, String name) {
-    final key = "$row,$col";
+  void addObject(int row, int col, Sprite s, int prio, String key) {
+    final objKey = key == "" ? "$row,$col" : key;
 
-    if (blocks.containsKey(key)) {
-      print(blocks[key]!.name);
-      blocks[key]!.removeFromParent();
+    if (blocks.containsKey(objKey)) {
+      blocks[objKey]!.removeFromParent();
     }
 
     final obj = BlockSprite(
@@ -209,10 +213,9 @@ class MyWorld extends World with HasGameReference<BomberGame> {
       size: Vector2.all(tileSize.toDouble()),
       sprite: s,
       prio: prio,
-      name: name,
     );
 
-    blocks[key] = obj;
+    blocks[objKey] = obj;
     add(obj);
   }
 
@@ -224,28 +227,24 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     }
   }
 
-  void removeObject(int row, int col) {
-    final key = "$row,$col";
-    final component = blocks[key];
+  void removeObject(int row, int col, String key) {
+    final objKey = key == "" ? "$row,$col" : key;
+    final component = blocks[objKey];
     if (component != null) {
       component.removeFromParent();
-      blocks.remove(key);
+      blocks.remove(objKey);
     }
   }
 
-  void removeAllExplosions() {
-    for (String key in blocks.keys) {
-      BlockSprite component = blocks[key]!;
-      if (component.name == "explosion") {
-        component.removeFromParent();
-        blocks.remove(key);
-      }
-    }
-  }
-
-  void updateObject(int row, int col, String obj, bool turnNextFrame) {
-    String key = "$row,$col";
-    BlockSprite blockSprite = blocks[key]!;
+  void updateObject(
+    int row,
+    int col,
+    String obj,
+    bool turnNextFrame,
+    String key,
+  ) {
+    String objKey = key == "" ? "$row,$col" : key;
+    BlockSprite blockSprite = blocks[objKey]!;
     int oldFrame = blockSprite.frame;
     int numFrames = animationFrames[obj]!.length;
 
@@ -309,13 +308,11 @@ class StaticBlockSprite extends SpriteComponent {
 
 class BlockSprite extends SpriteComponent {
   int _frame = 0;
-  String name;
   BlockSprite({
     required Vector2 position,
     required Vector2 size,
     required Sprite sprite,
     required int prio,
-    required this.name,
   }) : super(position: position, size: size, sprite: sprite, priority: prio);
 
   void updateSprite(Sprite s) {
