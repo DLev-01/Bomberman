@@ -23,7 +23,7 @@ import qualified Data.IntSet as IntSet
 
 import qualified Language.Javascript.JSaddle as JSaddle
 import qualified Miso.CSS as CSS
--- import Miso.Canvas (TextAlignType (TextAlignCenter))
+import Miso.Canvas (TextAlignType (TextAlignCenter))
 
 import Control.Concurrent (MVar, forkIO, newEmptyMVar, putMVar, readMVar, threadDelay)
 import Control.Monad.IO.Class (liftIO)
@@ -44,7 +44,7 @@ squareSize = 32
 screenWidth :: Double
 screenWidth = squareSize * 15
 screenHeight :: Double
-screenHeight = squareSize * 13
+screenHeight = squareSize * 13 + 50
 
 connMVar :: MVar WS.Connection
 connMVar = unsafePerformIO newEmptyMVar
@@ -213,10 +213,7 @@ initCanvas _ = JSaddle.liftJSM $ do
       }
 
 data Model = Model
-  { time :: Double
-  , lastMilli :: Double
-  , tick :: Int
-  , pid :: Id
+  { pid :: Id
   , game :: BombermanGame
   , intSet :: IntSet
   , debugJSON :: T.Text
@@ -225,10 +222,7 @@ data Model = Model
 initModel :: Model
 initModel =
   Model
-    { time = 0
-    , lastMilli = 0
-    , tick = 0
-    , pid  = -1
+    { pid  = -1
     , game = makeBombermanGame
     , intSet = IntSet.empty
     , debugJSON = "Waiting for server..."
@@ -251,68 +245,62 @@ update MsgGetTime = do
     milli <- M.getMilliseconds date
     pure $ MsgSetTime milli
 ---
-update (MsgSetTime milli) = do
+update (MsgSetTime _) = do
   model <- M.get
   let 
-    lastMilli = model.lastMilli
-    
-    diff = if milli >= lastMilli then milli - lastMilli else 1000 - lastMilli + milli
-    
     keyPressed = (flip IntSet.member) model.intSet
 
-  -- update every tick  
-  when (diff * fromIntegral model.game.ticksPerSec >= 1000) $ do
-    -- Handle Input
-    if keyPressed 38 || keyPressed 87 then do
-      M.io $ M.liftIO $ do
-        conn <- readMVar connMVar
-        WS.sendTextData conn ("W" :: T.Text)
-        pure MsgNoOp
-    else if keyPressed 40 || keyPressed 83 then do
-      M.io $ M.liftIO $ do
-        conn <- readMVar connMVar
-        WS.sendTextData conn ("S" :: T.Text)
-        pure MsgNoOp
-    else if keyPressed 37 || keyPressed 65 then do
-      M.io $ M.liftIO $ do
-        conn <- readMVar connMVar
-        WS.sendTextData conn ("A" :: T.Text)
-        pure MsgNoOp
-    else if keyPressed 39 || keyPressed 68 then do
-      M.io $ M.liftIO $ do
-        conn <- readMVar connMVar
-        WS.sendTextData conn ("D" :: T.Text)
-        pure MsgNoOp
-    else do
-      pure ()
+  -- Handle Input
+  if keyPressed 38 || keyPressed 87 then do
+    M.io $ M.liftIO $ do
+      conn <- readMVar connMVar
+      WS.sendTextData conn ("W" :: T.Text)
+      pure MsgNoOp
+  else if keyPressed 40 || keyPressed 83 then do
+    M.io $ M.liftIO $ do
+      conn <- readMVar connMVar
+      WS.sendTextData conn ("S" :: T.Text)
+      pure MsgNoOp
+  else if keyPressed 37 || keyPressed 65 then do
+    M.io $ M.liftIO $ do
+      conn <- readMVar connMVar
+      WS.sendTextData conn ("A" :: T.Text)
+      pure MsgNoOp
+  else if keyPressed 39 || keyPressed 68 then do
+    M.io $ M.liftIO $ do
+      conn <- readMVar connMVar
+      WS.sendTextData conn ("D" :: T.Text)
+      pure MsgNoOp
+  else do
+    pure ()
 
-    when (keyPressed 32) $ do
-      M.io $ M.liftIO $ do
-        conn <- readMVar connMVar
-        WS.sendTextData conn ("BOMB" :: T.Text)
-        pure MsgNoOp
-        
-    -- Play sounds based on final updated model
-    model' <- M.get
-    when (length model.game.explosions < length model'.game.explosions) $ do
-      playSound ("Explosion" <> show (model'.tick `mod` 3) <> ".wav")
-    
-    case find (\b -> b.id == model.pid) model.game.players of
-      Nothing -> pure ()
-      Just player -> do
-        case find (\b -> b.id == model'.pid) model'.game.players of
-          Nothing -> pure ()
-          Just player' -> do
-            when (any (\attr -> attr player < attr player') [(.bombRange), (.maxBombs), (.speed)]) $ do
-              playSound ("PowerUp" <> show (model'.tick `mod` 3) <> ".wav")
-    
-            when (not model.game.isGameDone && model'.game.isGameDone) $ do
-              if player'.state /= Defeated then do
-                playSound "Victory0.wav"
-              else if all (\p -> p.state == Defeated) model'.game.players then do
-                playSound "Draw0.wav"
-              else do
-                playSound ("Lose" <> show (model'.tick `mod` 3) <> ".wav")
+  when (keyPressed 32) $ do
+    M.io $ M.liftIO $ do
+      conn <- readMVar connMVar
+      WS.sendTextData conn ("BOMB" :: T.Text)
+      pure MsgNoOp
+      
+  -- Play sounds based on final updated model
+  model' <- M.get
+  when (length model.game.explosions < length model'.game.explosions) $ do
+    playSound ("Explosion" <> show (model'.game.timer `mod` 3) <> ".wav")
+  
+  case find (\b -> b.id == model.pid) model.game.players of
+    Nothing -> pure ()
+    Just player -> do
+      case find (\b -> b.id == model'.pid) model'.game.players of
+        Nothing -> pure ()
+        Just player' -> do
+          when (any (\attr -> attr player < attr player') [(.bombRange), (.maxBombs), (.speed)]) $ do
+            playSound ("PowerUp" <> show (model'.game.timer `mod` 3) <> ".wav")
+  
+          when (not model.game.isGameDone && model'.game.isGameDone) $ do
+            if player'.state /= Defeated then do
+              playSound "Victory0.wav"
+            else if all (\p -> p.state == Defeated) model'.game.players then do
+              playSound "Draw0.wav"
+            else do
+              playSound ("Lose" <> show (model'.game.timer `mod` 3) <> ".wav")
  
   M.issue MsgGetTime
 ---
@@ -361,57 +349,80 @@ viewCanvas model canvasState = do
   Canvas.fillStyle (Canvas.ColorArg (RGB 0 0 0))
   Canvas.fillRect (0, 0, screenWidth, screenHeight)
 
-  -- Draw grid
-  forM_ [0..model.game.grid.rows-1] $ \r -> do
-    forM_ [0..model.game.grid.cols-1] $ \c -> do
+  drawWorld 0 50
+  drawTimer (screenWidth/2) 0
+
+  where
+    drawWorld :: Double -> Double -> Canvas.Canvas ()
+    drawWorld ogx ogy = do
+      let 
+        drawImg (s,x,y,szx,szy) = Canvas.drawImage' (s,ogx+x,ogy+y,szx,szy)
+
+      -- draw Grid
+      forM_ [0..model.game.grid.rows-1] $ \r -> do
+        forM_ [0..model.game.grid.cols-1] $ \c -> do
+          let
+            sprite = case model.game.grid.objs !! r !! c of
+              HardBlock -> canvasState.hardBlock
+              SoftBlock -> canvasState.softBlock
+              PoweredFloor pup -> case pup of
+                FireUp -> canvasState.fireUp !! ((model.game.timer `div` model.game.ticksPerSec) `mod` length canvasState.fireUp)
+                BombUp -> canvasState.bombUp !! ((model.game.timer `div` model.game.ticksPerSec) `mod` length canvasState.bombUp)
+                SpeedUp -> canvasState.speedUp !! ((model.game.timer `div` model.game.ticksPerSec) `mod` length canvasState.speedUp)
+              _ -> canvasState.floorBlock
+          drawImg (sprite, squareSize*fromIntegral c, squareSize*fromIntegral r, squareSize, squareSize)
+
+      -- Draw Bombs
+      forM_ model.game.bombs $ \bomb -> do
+        let
+          (r,c) = bomb.cell
+          x = fromIntegral c * squareSize
+          y = fromIntegral r * squareSize
+
+          frames = canvasState.bomb
+          sprite = reverse frames !! min ((bomb.fuse * length frames) `div` model.game.ticksPerSec) (length frames-1)
+        drawImg (sprite, x, y, squareSize, squareSize)
+      
+      -- Draw Explosions
+      forM_ model.game.explosions $ \explosion -> do
+        let
+          (r,c) = explosion.cell
+          x = fromIntegral c * squareSize
+          y = fromIntegral r * squareSize
+        drawImg(canvasState.explosion, x, y, squareSize, squareSize)
+
+      -- Draw Players (last drew)
+      forM_ model.game.players $ \player -> do
+        let 
+          playerSprite = case player.id of
+            1 -> canvasState.player1
+            2 -> canvasState.player2
+            3 -> canvasState.player3
+            _ -> canvasState.player4
+
+          frames = case player.facing of
+            South -> playerSprite.front
+            West -> playerSprite.left
+            East -> playerSprite.right
+            North -> playerSprite.back
+
+          sprite = case player.state of
+            Moving -> frames !! (model.game.timer `mod` length frames)
+            _ -> frames !! 0
+
+        when (player.state /= Defeated) $ do
+          drawImg (sprite, fromIntegral player.position.x, fromIntegral player.position.y, squareSize, squareSize)
+
+    drawTimer :: Double -> Double -> Canvas.Canvas ()
+    drawTimer x y = do
       let
-        sprite = case model.game.grid.objs !! r !! c of
-          HardBlock -> canvasState.hardBlock
-          SoftBlock -> canvasState.softBlock
-          PoweredFloor pup -> case pup of
-            FireUp -> canvasState.fireUp !! ((model.tick `div` model.game.ticksPerSec) `mod` length canvasState.fireUp)
-            BombUp -> canvasState.bombUp !! ((model.tick `div` model.game.ticksPerSec) `mod` length canvasState.bombUp)
-            SpeedUp -> canvasState.speedUp !! ((model.tick `div` model.game.ticksPerSec) `mod` length canvasState.speedUp)
-          _ -> canvasState.floorBlock
-      Canvas.drawImage' (sprite, squareSize*fromIntegral c, squareSize*fromIntegral r, squareSize, squareSize)
-
-  -- Draw Bombs
-  forM_ model.game.bombs $ \bomb -> do
-    let
-      (r,c) = bomb.cell
-      x = fromIntegral c * squareSize
-      y = fromIntegral r * squareSize
-
-      frames = canvasState.bomb
-      sprite = reverse frames !! min ((bomb.fuse * length frames) `div` model.game.ticksPerSec) (length frames-1)
-    Canvas.drawImage' (sprite, x, y, squareSize, squareSize)
-  
-  -- Draw Explosions
-  forM_ model.game.explosions $ \explosion -> do
-    let
-      (r,c) = explosion.cell
-      x = fromIntegral c * squareSize
-      y = fromIntegral r * squareSize
-    Canvas.drawImage'(canvasState.explosion, x, y, squareSize, squareSize)
-
-  -- Draw Players (last drew)
-  forM_ model.game.players $ \player -> do
-    let 
-      playerSprite = case player.id of
-        1 -> canvasState.player1
-        2 -> canvasState.player2
-        3 -> canvasState.player3
-        _ -> canvasState.player4
-
-      frames = case player.facing of
-        South -> playerSprite.front
-        West -> playerSprite.left
-        East -> playerSprite.right
-        North -> playerSprite.back
-
-      sprite = case player.state of
-        Moving -> frames !! (model.tick `mod` length frames)
-        _ -> frames !! 0
-
-    when (player.state /= Defeated) $ do
-      Canvas.drawImage' (sprite, fromIntegral player.position.x, fromIntegral player.position.y, squareSize, squareSize)
+        time = model.game.timer `div` model.game.ticksPerSec
+        mins = time `div` 60
+        sec = time `mod` 60
+        format n
+          | n < 10 = "0" <> show n
+          | otherwise = show n
+      Canvas.fillStyle (Canvas.ColorArg (RGB 255 255 255)) -- white font
+      Canvas.font "30px arial"
+      Canvas.textAlign TextAlignCenter
+      Canvas.fillText (M.ms $ format mins <> ":" <> format sec, x, y + 30)
