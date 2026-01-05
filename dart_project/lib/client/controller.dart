@@ -96,11 +96,18 @@ class BomberController implements ViewObserver {
       }
     }
 
+    _syncTimer(gameTicks);
     _syncPlayers(players);
     _syncBombs(bombs, gameTicks);
     _syncExplosions(explosions, gameTicks);
     _syncSoftBlocks(softBlocks);
     _syncPowerUps(powerups, gameTicks);
+  }
+
+  void _syncTimer(int gameTicks) {
+    int secs = gameTicks % 40 == 0 ? gameTicks ~/ 40 : gameTicks ~/ 40 + 1;
+    int mins = secs ~/ 60;
+    _view.addTimer(mins, secs % 60);
   }
 
   void _syncPlayers(List<dynamic> playersData) {

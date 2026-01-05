@@ -60,6 +60,31 @@ class BombermanView {
     _game?.removeObject(row, col, key);
   }
 
+  void addTimer(int mins, int secs) {
+    final text = secs > 10
+        ? mins > 10
+              ? "$mins:$secs"
+              : "0$mins:$secs"
+        : "0$mins:0$secs";
+
+    final textPaint = TextPaint(
+      style: TextStyle(
+        color: const Color.fromARGB(255, 255, 255, 255),
+        fontSize: (tileSize - 1).toDouble(),
+      ),
+    );
+    TextComponent timer = TextComponent(
+      text: text,
+      position: Vector2(
+        (0 * tileSize).toDouble(),
+        (gridRows * tileSize).toDouble(),
+      ),
+      anchor: Anchor.topLeft,
+      textRenderer: textPaint,
+    );
+    _game?.addText(timer, gridRows, 0);
+  }
+
   void addSoftBlock(int row, int col, String img) {
     Sprite softBlock = _sprites[img]!;
     _game?.addObject(row, col, softBlock, 1);
@@ -94,6 +119,7 @@ class BombermanView {
 class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
   final ViewObserver observer;
   final Map<String, Sprite> sprites;
+  final Map<String, TextComponent> texts = {};
 
   late final Completer<void> _readyCompleter;
   Future<void> get done => _readyCompleter.future;
@@ -113,7 +139,7 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
     camera.viewport = FixedResolutionViewport(
       resolution: Vector2(
         (gridCols * tileSize).toDouble(),
-        (gridRows * tileSize).toDouble(),
+        ((gridRows + 1) * tileSize).toDouble(),
       ),
     );
 
@@ -133,6 +159,17 @@ class BomberGame extends FlameGame with HasKeyboardHandlerComponents {
 
   void addPlayer(int id, int initrow, int initCol, Sprite s) =>
       (world as MyWorld).addPlayer(id, initrow, initCol, s);
+
+  void addText(TextComponent newText, int row, int col) {
+    final key = "$row,$col";
+
+    if (!texts.containsKey(key)) {
+      texts[key] = newText;
+      camera.viewport.add(newText);
+    } else {
+      texts[key]!.text = newText.text;
+    }
+  }
 
   void updatePlayer(
     int id,
