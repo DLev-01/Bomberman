@@ -91,7 +91,7 @@ class NormalBomb extends Bomb {
     final rng = Random();
     if (wallGrid.getBlockAt(r, c) is SoftBlock) {
       int pupSpawn = rng.nextInt(100);
-      if (pupSpawn >= 0 && pupSpawn < 10) {
+      if (pupSpawn >= 0 && pupSpawn < 100) {
         final idx = rng.nextInt(powerups.length);
         wallGrid.setBlockAt(r, c, powerups[idx]());
       } else {
