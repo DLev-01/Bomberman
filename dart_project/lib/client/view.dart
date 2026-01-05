@@ -366,7 +366,6 @@ class PlayerSprite extends SpriteComponent
   final Set<LogicalKeyboardKey> _keysHeld = {};
   int _frame = 0;
   int _ticks = 0;
-  bool _didPressedSpace = false;
 
   PlayerSprite({required Vector2 position, required Sprite s})
     : super(
@@ -393,6 +392,10 @@ class PlayerSprite extends SpriteComponent
   bool onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {
     if (event is KeyDownEvent) {
       _keysHeld.add(event.logicalKey);
+
+      if (event.logicalKey == LogicalKeyboardKey.space) {
+        game.observer.onPlace();
+      }
     } else if (event is KeyUpEvent) {
       _keysHeld.remove(event.logicalKey);
     }
@@ -410,13 +413,6 @@ class PlayerSprite extends SpriteComponent
       game.observer.onMove("A");
     } else if (_keysHeld.contains(LogicalKeyboardKey.arrowRight)) {
       game.observer.onMove("D");
-    }
-
-    if (_keysHeld.contains(LogicalKeyboardKey.space) && !_didPressedSpace) {
-      _didPressedSpace = true;
-      game.observer.onPlace();
-    } else {
-      _didPressedSpace = false;
     }
   }
 }
