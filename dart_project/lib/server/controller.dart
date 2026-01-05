@@ -15,13 +15,9 @@ class ServerController {
   late BomberModel _model;
 
   bool _gameStarted = false;
-  int _gameOverDelay = 2400;
   late Timer? _gameLoop;
 
-  ServerController({
-    required this.numPlayers,
-    required this.timerSeconds,
-  }) {
+  ServerController({required this.numPlayers, required this.timerSeconds}) {
     _model = _initializeGame(timerSeconds, numPlayers);
   }
 
@@ -71,24 +67,17 @@ class ServerController {
   void _startGameLoop() {
     _gameStarted = true;
 
-    _gameLoop = Timer.periodic(
-      const Duration(milliseconds: 25),
-      (t) {
-        _model.updateObjects();
+    _gameLoop = Timer.periodic(const Duration(milliseconds: 25), (t) {
+      _model.updateObjects();
 
-        for (final s in _clients) {
-          _sendState(_model, s);
-        }
+      for (final s in _clients) {
+        _sendState(_model, s, _socketPlayer[s]!);
+      }
 
-        if (_model.isGameDone) {
-          _gameOverDelay -= 25;
-          _model.updateAfterGameOver();
-          if (_gameOverDelay <= 0) {
-            t.cancel();
-          }
-        }
-      },
-    );
+      if (_model.isGameDone) {
+        t.cancel();
+      }
+    });
   }
 
   BomberModel _initializeGame(int timer, int numPlayers) {
@@ -150,15 +139,12 @@ class ServerController {
       case "BOMB":
         final r = (player.posX + tileSize ~/ 2) ~/ tileSize;
         final c = (player.posY + tileSize ~/ 2) ~/ tileSize;
-        player.placeBomb(
-          model.bombGrid,
-          NormalBomb(r, c, player.bombRadius),
-        );
+        player.placeBomb(model.bombGrid, NormalBomb(r, c, player.bombRadius));
         break;
     }
   }
 
-  void _sendState(BomberModel model, WebSocket socket) {
+  void _sendState(BomberModel model, WebSocket socket, int pid) {
     final players = model.players.map((player) {
       return {
         'bombRange': player.bombRadius,
@@ -217,20 +203,19 @@ class ServerController {
       objs.add(row);
     }
 
-    socket.add(jsonEncode({
-      'bombs': bombs,
-      'cellSize': tileSize,
-      'explosions': explosions,
-      'grid': {
-        'cols': gridCols,
-        'rows': gridRows,
-        'objs': objs,
-      },
-      'isGameDone': model.isGameDone,
-      'players': players,
-      'ticksPerSec': 1,
-      'timer': model.ticks,
-    }));
+    socket.add(
+      jsonEncode({
+        'bombs': bombs,
+        'cellSize': tileSize,
+        'explosions': explosions,
+        'grid': {'cols': gridCols, 'rows': gridRows, 'objs': objs},
+        'isGameDone': model.isGameDone,
+        'players': players,
+        'ticksPerSec': 1,
+        'timer': model.ticks,
+        'bomberID': pid,
+      }),
+    );
   }
 
   String _powerupType(Powerup p) {

@@ -402,13 +402,13 @@ class PlayerSprite extends SpriteComponent
   @override
   void update(double dt) {
     super.update(dt);
-    if (_keysHeld.contains(LogicalKeyboardKey.keyW)) {
+    if (_keysHeld.contains(LogicalKeyboardKey.arrowUp)) {
       game.observer.onMove("W");
-    } else if (_keysHeld.contains(LogicalKeyboardKey.keyS)) {
+    } else if (_keysHeld.contains(LogicalKeyboardKey.arrowDown)) {
       game.observer.onMove("S");
-    } else if (_keysHeld.contains(LogicalKeyboardKey.keyA)) {
+    } else if (_keysHeld.contains(LogicalKeyboardKey.arrowLeft)) {
       game.observer.onMove("A");
-    } else if (_keysHeld.contains(LogicalKeyboardKey.keyD)) {
+    } else if (_keysHeld.contains(LogicalKeyboardKey.arrowRight)) {
       game.observer.onMove("D");
     }
 

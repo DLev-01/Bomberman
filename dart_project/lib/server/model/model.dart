@@ -9,6 +9,8 @@ class BomberModel {
 
   Player? winner;
   bool isGameDone = false;
+  bool lastSecond = false;
+  int _gameOverDelay = 40;
 
   BomberModel(
     this.wallGrid,
@@ -23,16 +25,17 @@ class BomberModel {
 
     _ticksLeft--;
     if (_ticksLeft <= 0) {
+      lastSecond = true;
+    }
+
+    if (lastSecond) {
+      _gameOverDelay--;
+    }
+
+    if (_gameOverDelay <= 0) {
       isGameDone = true;
     }
 
-    _updateBombs();
-    _updatePlayer();
-    _updateExplosions();
-    _updatePowerups();
-  }
-
-  void updateAfterGameOver() {
     _updateBombs();
     _updatePlayer();
     _updateExplosions();
@@ -54,14 +57,14 @@ class BomberModel {
     }
 
     if (alive <= 1) {
-      isGameDone = true;
+      lastSecond = true;
     }
   }
 
   void _checkPlayerDeath(Player player) {
     for (Cell cell in player.currCollidingCells) {
       if (bombGrid.getBlockAt(cell.first, cell.second) is Explosion) {
-        player.die(); 
+        player.die();
       }
     }
   }

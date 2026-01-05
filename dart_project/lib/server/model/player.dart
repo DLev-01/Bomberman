@@ -46,12 +46,12 @@ class Player {
 
   // anchored top-left
   List<Cell> _collidingCells(int dRow, int dCol) {
-    int bottomHitBox = (dRow + (tileSize - 2)) ~/ tileSize;
-    int rightHitBox = (dCol + (tileSize - 3)) ~/ tileSize;
+    int bottomHitBox = (dRow + (tileSize - 3)) ~/ tileSize;
+    int rightHitBox = (dCol + (tileSize - 5)) ~/ tileSize;
 
-    Cell top = Cell(x: (dRow + 2) ~/ tileSize, y: (dCol + 3) ~/ tileSize);
-    Cell right = Cell(x: (dRow + 2) ~/ tileSize, y: rightHitBox);
-    Cell bottom = Cell(x: bottomHitBox, y: (dCol + 3) ~/ tileSize);
+    Cell top = Cell(x: (dRow + 3) ~/ tileSize, y: (dCol + 5) ~/ tileSize);
+    Cell right = Cell(x: (dRow + 3) ~/ tileSize, y: rightHitBox);
+    Cell bottom = Cell(x: bottomHitBox, y: (dCol + 5) ~/ tileSize);
     Cell bottomRight = Cell(x: bottomHitBox, y: rightHitBox);
 
     List<Cell> ret = [top, right, bottom, bottomRight];

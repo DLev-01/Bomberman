@@ -38,12 +38,17 @@ String parsePowerUpType(String p) {
   }
 }
 
+bool powerChanged(int a1, int a2, int b1, int b2, int c1, int c2) {
+  return a1 != a2 || b1 != b2 || c1 != c2;
+}
+
 class BomberController implements ViewObserver {
   final BombermanView _view;
   final WebSocketChannel _socket;
-  final AudioHelper _audios = AudioHelper();
+  final AudioManager _audio;
+  bool didPlayEndSound = false;
 
-  BomberController(this._view, this._socket);
+  BomberController(this._view, this._socket, this._audio);
 
   // last snapshots
   List<Map<String, dynamic>> _lastBombs = [];
@@ -56,7 +61,6 @@ class BomberController implements ViewObserver {
   void start() async {
     _view.addObserver(this);
     await _view.start();
-    await _audios.initialize();
     _socket.stream.listen(_onServerMessage);
   }
 
@@ -67,6 +71,8 @@ class BomberController implements ViewObserver {
 
   void _onServerMessage(dynamic message) {
     final data = jsonDecode(message);
+    final bomberID = data['bomberID'];
+
     final grid = data['grid'];
     final players = data['players'];
     final explosions = data['explosions'];
@@ -74,6 +80,7 @@ class BomberController implements ViewObserver {
     final softBlocks = [];
     final powerups = [];
     final gameTicks = data['timer'];
+    final isGameOver = data['isGameDone'];
 
     final objects = grid['objs'];
     for (int row = 0; row < grid['rows']; row++) {
@@ -97,7 +104,7 @@ class BomberController implements ViewObserver {
     }
 
     _syncTimer(gameTicks);
-    _syncPlayers(players);
+    _syncPlayers(players, isGameOver, bomberID);
     _syncBombs(bombs, gameTicks);
     _syncExplosions(explosions, gameTicks);
     _syncSoftBlocks(softBlocks);
@@ -110,13 +117,18 @@ class BomberController implements ViewObserver {
     _view.addTimer(mins, secs % 60);
   }
 
-  void _syncPlayers(List<dynamic> playersData) {
+  void _syncPlayers(List<dynamic> playersData, bool isGameOver, int bomberID) {
     final players = playersData.cast<Map<String, dynamic>>();
+    final isDraw = !players.any((p) => p['isDefeated']);
 
     for (int i = 0; i < players.length; i++) {
       final curr = players[i];
       final currPos = curr['position'];
       String cFacing = curr['facing'];
+      int cBombRange = curr['bombRange'];
+      int cMaxBombs = curr['maxBombs'];
+      int cSpeed = curr['speed'];
+
       Dir currFacing = Dir.values.firstWhere(
         (d) => d.name == cFacing.toLowerCase(),
       );
@@ -131,6 +143,10 @@ class BomberController implements ViewObserver {
       } else {
         final prev = _lastPlayers[i];
         String pFacing = prev['facing'];
+        int pBombRange = prev['bombRange'];
+        int pMaxBombs = prev['maxBombs'];
+        int pSpeed = prev['speed'];
+
         Dir prevFacing = Dir.values.firstWhere(
           (d) => d.name == pFacing.toLowerCase(),
         );
@@ -144,9 +160,25 @@ class BomberController implements ViewObserver {
           curr['state'] == "Moving",
           !curr['isDefeated'],
         );
-        // if (curr['isDefeated']) {
-        //   _audios.playLoseAudio();
-        // }
+        if (isGameOver && curr['id'] == bomberID && !didPlayEndSound) {
+          if (isDraw) {
+            playDrawAudio();
+          } else {
+            curr['isDefeated'] ? playLoseAudio() : playWinAudio();
+          }
+          didPlayEndSound = true;
+        }
+
+        if (powerChanged(
+          cBombRange,
+          pBombRange,
+          cMaxBombs,
+          pMaxBombs,
+          cSpeed,
+          pSpeed,
+        )) {
+          playPowerUpAudio();
+        }
       }
     }
 
@@ -185,7 +217,6 @@ class BomberController implements ViewObserver {
 
   void _syncExplosions(List<dynamic> explosions, int gameTicks) {
     final next = explosions.cast<Map<String, dynamic>>();
-    // print(next);
 
     for (final old in _lastExplosions) {
       if (!next.any(
@@ -229,7 +260,7 @@ class BomberController implements ViewObserver {
           "${orientation}0.png",
           "$cRow,$cCol,$ogRow,$ogCol",
         );
-        _audios.playExplosionAudio();
+        playExplosionAudio();
       }
     }
     _lastExplosions = next;
@@ -307,5 +338,25 @@ class BomberController implements ViewObserver {
   @override
   void onPlace() {
     _socket.sink.add("BOMB");
+  }
+
+  void playExplosionAudio() {
+    _audio.playEffect('Explosion0.mp3');
+  }
+
+  void playPowerUpAudio() {
+    _audio.playEffect('PowerUp2.mp3');
+  }
+
+  void playWinAudio() {
+    _audio.playUI('Victory0.mp3');
+  }
+
+  void playLoseAudio() {
+    _audio.playUI('Lose0.mp3');
+  }
+
+  void playDrawAudio() {
+    _audio.playUI('Draw0.mp3');
   }
 }
