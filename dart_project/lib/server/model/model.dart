@@ -5,7 +5,7 @@ class BomberModel {
   late Grid bombGrid;
   late List<Player> players;
   late List<PowerupCreator> powerups;
-  late int _ticksLeft; // 10 mins
+  late int _ticksLeft;
 
   Player? winner;
   bool isGameDone = false;
@@ -53,24 +53,15 @@ class BomberModel {
       }
     }
 
-    if (alive == 1 && players.length > 1) {
-      for (Player player in players) {
-        if (player.alive) {
-          winner = player;
-          print(winner!.playerID);
-          isGameDone = true;
-        }
-      }
-    } else if (alive == 0) {
+    if (alive <= 1) {
       isGameDone = true;
-      print("Draw");
     }
   }
 
   void _checkPlayerDeath(Player player) {
     for (Cell cell in player.currCollidingCells) {
       if (bombGrid.getBlockAt(cell.first, cell.second) is Explosion) {
-        player.die(); // :(
+        player.die(); 
       }
     }
   }
