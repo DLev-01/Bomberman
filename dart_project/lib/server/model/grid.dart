@@ -53,16 +53,16 @@ class BaseGrid extends Grid {
   }
 
   void placeSoft() {
-    final count = Random().nextInt(_gridCols * _gridRows - 30) + 10;
-    int placed = 0;
+    final rng = Random();
 
-    while (placed < count) {
-      int r = Random().nextInt(_gridRows);
-      int c = Random().nextInt(_gridCols);
+    for (int i = 0; i < _gridRows; i++) {
+      for (int j = 0; j < _gridCols; j++) {
+        if (_blocks[i][j] is HardBlock) continue;
 
-      if (_blocks[r][c] is FloorBlock) {
-        _blocks[r][c] = SoftBlock();
-        placed++;
+        final chance = rng.nextInt(100);
+        if (chance < 40) {
+          _blocks[i][j] = SoftBlock();
+        }
       }
     }
   }

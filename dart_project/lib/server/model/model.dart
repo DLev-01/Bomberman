@@ -5,12 +5,17 @@ class BomberModel {
   late Grid bombGrid;
   late List<Player> players;
   late List<PowerupCreator> powerups;
+  late int _ticksLeft; // 10 mins
 
   Player? winner;
-  int _ticksLeft = 24000; // 10 mins
   bool isGameDone = false;
 
-  BomberModel(this.wallGrid, this.bombGrid, this.players, this.powerups);
+  BomberModel(
+    this.wallGrid,
+    this.bombGrid, 
+    this.players, 
+    this.powerups,
+    this._ticksLeft);
 
   void updateObjects() {
     if (isGameDone) return;

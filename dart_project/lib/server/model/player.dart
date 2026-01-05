@@ -8,6 +8,7 @@ class Player {
   int _targetX = -1;
   int _targetY = -1;
 
+  int _hp = 1;
   int v;
   bool _alive = true;
   bool _isMoving = false;
@@ -152,7 +153,11 @@ class Player {
   }
 
   void die() {
-    _alive = false;
+    _hp--;
+    if (_hp <= 0){
+      _alive = false;
+      return;
+    }
   }
 
   void removeBomb(Bomb bomb) {
