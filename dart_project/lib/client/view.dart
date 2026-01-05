@@ -61,8 +61,8 @@ class BombermanView {
   }
 
   void addTimer(int mins, int secs) {
-    final text = secs > 10
-        ? mins > 10
+    final text = secs >= 10
+        ? mins >= 10
               ? "$mins:$secs"
               : "0$mins:$secs"
         : "0$mins:0$secs";
