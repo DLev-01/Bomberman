@@ -28,6 +28,7 @@ class BomberController implements ViewObserver {
   List<Map<String, dynamic>> _lastBombs = [];
   List<Map<String, dynamic>> _lastExplosions = [];
   List<Map<String, dynamic>> _lastPlayers = [];
+  List<Map<String, dynamic>> _lastSoftBlocks = [];
 
   @override
   void start() async {
@@ -39,11 +40,6 @@ class BomberController implements ViewObserver {
   @override
   void initGrid() {
     // RENDER MENU SCREEN HERE (IF EVER)
-    for (int r = 0; r < gridRows; r++) {
-      for (int c = 0; c < gridCols; c++) {
-        _view.addFloorBlock(r, c);
-      }
-    }
   }
 
   void _onServerMessage(dynamic message) {
@@ -52,14 +48,17 @@ class BomberController implements ViewObserver {
     final players = data['players'];
     final explosions = data['explosions'];
     final bombs = data['bombs'];
+    final softBlocks = [];
     final gameTicks = data['timer'];
 
-    final objects = grid['obj'];
+    final objects = grid['objs'];
     for (int row = 0; row < grid['rows']; row++) {
       for (int col = 0; col < grid['cols']; col++) {
-        String obj = objects[row][col];
+        String obj = objects[row][col]['tag'];
         if (obj == "SoftBlock") {
-          _view.addSoftBlock(row, col, "s_block.png");
+          softBlocks.add({
+            'cell': [row, col],
+          });
         } else if (obj == "HardBlock") {
           _view.addHardBlock(row, col);
         } else if (obj == "Floor") {
@@ -72,6 +71,7 @@ class BomberController implements ViewObserver {
     _syncPlayers(players);
     _syncBombs(bombs, gameTicks);
     _syncExplosions(explosions);
+    _syncSoftBlocks(softBlocks);
   }
 
   void _syncPlayers(List<dynamic> playersData) {
@@ -85,21 +85,30 @@ class BomberController implements ViewObserver {
         (d) => d.name == cFacing.toLowerCase(),
       );
 
-      final prev = _lastPlayers[i];
-      String pFacing = prev['facing'];
-      Dir prevFacing = Dir.values.firstWhere(
-        (d) => d.name == pFacing.toLowerCase(),
-      );
+      if (_lastPlayers.isEmpty) {
+        _view.addPlayer(
+          curr['id'],
+          currPos['y'],
+          currPos['x'],
+          getPlayerSpriteOrientation(currFacing),
+        );
+      } else {
+        final prev = _lastPlayers[i];
+        String pFacing = prev['facing'];
+        Dir prevFacing = Dir.values.firstWhere(
+          (d) => d.name == pFacing.toLowerCase(),
+        );
 
-      _view.updatePlayerAtIndex(
-        curr['id'],
-        currPos['x'],
-        currPos['y'],
-        getPlayerSpriteOrientation(currFacing),
-        prevFacing != currFacing,
-        curr['state'] == "Moving",
-        !curr['isDefeated'],
-      );
+        _view.updatePlayerAtIndex(
+          curr['id'],
+          currPos['y'],
+          currPos['x'],
+          getPlayerSpriteOrientation(currFacing),
+          prevFacing != currFacing,
+          curr['state'] == "Moving",
+          !curr['isDefeated'],
+        );
+      }
     }
 
     _lastPlayers = players;
@@ -138,9 +147,9 @@ class BomberController implements ViewObserver {
   void _syncExplosions(List<dynamic> explosions) {
     final next = explosions.cast<Map<String, dynamic>>();
 
-    if (_lastExplosions.isEmpty) {
-      _view.removeAllExplosions();
-    }
+    // if (_lastExplosions.isEmpty) {
+    //   _view.removeAllExplosions();
+    // }
 
     for (final old in _lastExplosions) {
       if (!next.any(
@@ -172,44 +181,43 @@ class BomberController implements ViewObserver {
     _lastExplosions = next;
   }
 
-  // void _syncSoftBlocks(List<dynamic> softBlock) {
-  //   final next = softBlock.cast<Map<String, dynamic>>();
+  void _syncSoftBlocks(List<dynamic> softBlock) {
+    final next = softBlock.cast<Map<String, dynamic>>();
 
-  //   for (final old in _lastSoftBlocks) {
-  //     if (!next.any(
-  //       (b) => b['cell'][0] == old['cell'][0] && b['cell'][1] == old['cell'][1],
-  //     )) {
-  //       _view.removeObject(old['cell'][0], old['cell'][1]);
-  //     }
-  //   }
+    for (final old in _lastSoftBlocks) {
+      if (!next.any(
+        (b) => b['cell'][0] == old['cell'][0] && b['cell'][1] == old['cell'][1],
+      )) {
+        _view.removeObject(old['cell'][0], old['cell'][1]);
+      }
+    }
 
-  //   for (final curr in next) {
-  //     final img = getSoftBlockImage(0);
-  //     final exists = _lastSoftBlocks.any(
-  //       (b) =>
-  //           b['cell'][0] == curr['cell'][0] && b['cell'][1] == curr['cell'][1],
-  //     );
+    for (final curr in next) {
+      final exists = _lastSoftBlocks.any(
+        (b) =>
+            b['cell'][0] == curr['cell'][0] && b['cell'][1] == curr['cell'][1],
+      );
 
-  //     exists
-  //         ? _view.updateObject(
-  //             curr['cell'][0],
-  //             curr['cell'][1],
-  //             "softblock",
-  //             false,
-  //           )
-  //         : _view.addSoftBlock(curr['cell'][0], curr['cell'][1], img);
-  //   }
+      exists
+          ? _view.updateObject(
+              curr['cell'][0],
+              curr['cell'][1],
+              "softblock",
+              false,
+            )
+          : _view.addSoftBlock(curr['cell'][0], curr['cell'][1], "s_block.png");
+    }
 
-  //   _lastSoftBlocks = next;
-  // }
+    _lastSoftBlocks = next;
+  }
 
   @override
   void onMove(String inp) {
-    _socket.sink.add(jsonEncode({inp}));
+    _socket.sink.add(inp);
   }
 
   @override
   void onPlace() {
-    _socket.sink.add(jsonEncode({"BOMB"}));
+    _socket.sink.add("BOMB");
   }
 }

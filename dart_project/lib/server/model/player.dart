@@ -5,6 +5,9 @@ class Player {
   late int _y;
   late final int _id;
 
+  int _targetX = -1;
+  int _targetY = -1;
+
   int v;
   bool _alive = true;
   bool _isMoving = false;
@@ -19,12 +22,14 @@ class Player {
 
   Player(this._x, this._y, this.v, this._id);
 
-  bool _canMove(int dx, int dy, Grid g) {
+  bool _canMove(int dRow, int dCol, Grid g) {
     // print(
-    //   "BASE POSITION IS: ($dx, $dy) => (${(dx ~/ tileSize)}, ${(dy ~/ tileSize)})",
+    //   "PLAYER $_id is trying to move to: ($dRow, $dCol) => (${(dRow ~/ tileSize)}, ${(dCol ~/ tileSize)})",
     // );
-    for (Cell p in _collidingCells(dx, dy)) {
+
+    for (Cell p in _collidingCells(dRow, dCol)) {
       Block currBlock = g.getBlockAt(p.first, p.second);
+      // print([p.first, p.second, currBlock.name]);
       if (!currBlock.onEnter(this)) {
         // print("COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})");
         return false;
@@ -39,17 +44,21 @@ class Player {
   }
 
   // anchored top-left
-  List<Cell> _collidingCells(int dx, int dy) {
-    Cell top = Cell(dx, dy);
-    Cell right = Cell(dx + (tileSize - 1), dy);
-    Cell bottom = Cell(dx, dy + (tileSize - 1));
-    Cell bottomRight = Cell(dx + (tileSize - 1), dy + (tileSize - 1));
+  List<Cell> _collidingCells(int dRow, int dCol) {
+    int bottomHitBox = (dRow + (tileSize - 2)) ~/ tileSize;
+    int rightHitBox = (dCol + (tileSize - 3)) ~/ tileSize;
 
-    return [top, right, bottom, bottomRight];
+    Cell top = Cell(x: (dRow + 2) ~/ tileSize, y: (dCol + 3) ~/ tileSize);
+    Cell right = Cell(x: (dRow + 2) ~/ tileSize, y: rightHitBox);
+    Cell bottom = Cell(x: bottomHitBox, y: (dCol + 3) ~/ tileSize);
+    Cell bottomRight = Cell(x: bottomHitBox, y: rightHitBox);
+
+    List<Cell> ret = [top, right, bottom, bottomRight];
+    return ret;
   }
 
   List<Cell> _playerInitArea() {
-    Cell pos = Cell(_x, _y);
+    Cell pos = Cell(x: _x ~/ tileSize, y: _y ~/ tileSize);
 
     List<Cell> ret = [];
 
@@ -63,7 +72,7 @@ class Player {
         c <= min(pos.second + 1, gridCols - 1);
         c++
       ) {
-        ret.add(Cell(r, c));
+        ret.add(Cell(x: r, y: c));
       }
     }
 
@@ -71,38 +80,49 @@ class Player {
   }
 
   void move(Grid g, Grid bg, Dir dir) {
-    int oldX = _x;
-    int oldY = _y;
-
+    // print(
+    //   "PLAYER $_id's BASE POSITION IS: ($_x, $_y) => (${(_x ~/ tileSize)}, ${(_y ~/ tileSize)})",
+    // );
     switch (dir) {
       case Dir.north:
-        if (_canMove(_x - v, _y, g) && _canMove(_x - v, _y, bg)) _x -= v;
+        if (_canMove(_x - v, _y, g) && _canMove(_x - v, _y, bg)) {
+          _targetX = _x - v;
+        }
         break;
       case Dir.west:
-        if (_canMove(_x, _y - v, g) && _canMove(_x, _y - v, bg)) _y -= v;
+        if (_canMove(_x, _y - v, g) && _canMove(_x, _y - v, bg)) {
+          _targetY = _y - v;
+        }
         break;
       case Dir.south:
-        if (_canMove(_x + v, _y, g) && _canMove(_x + v, _y, bg)) _x += v;
+        if (_canMove(_x + v, _y, g) && _canMove(_x + v, _y, bg)) {
+          _targetX = _x + v;
+        }
         break;
       case Dir.east:
-        if (_canMove(_x, _y + v, g) && _canMove(_x, _y + v, bg)) _y += v;
+        if (_canMove(_x, _y + v, g) && _canMove(_x, _y + v, bg)) {
+          _targetY = _y + v;
+        }
         break;
     }
 
-    if (oldX != _x || oldY != _y) {
-      _updateBombCollision();
-      _isMoving = true;
-    }
     _facing = dir;
   }
 
-  void stopPlayer() {
-    _isMoving = false;
+  void updatePlayer() {
+    if (_targetX == _x && _targetY == _y) {
+      _isMoving = false;
+    } else if (_targetX != -1 && _targetY != -1) {
+      _x = _targetX;
+      _y = _targetY;
+      _updateBombCollision();
+      _isMoving = true;
+    }
   }
 
   bool placeBomb(Grid bg) {
-    Cell pos = Cell(_x, _y);
-    int r = pos.first, c = pos.second;
+    int r = (_x + 2 + (tileSize ~/ 2)) ~/ tileSize,
+        c = (_y + 3 + (tileSize ~/ 2)) ~/ tileSize;
     Bomb bomb = NormalBomb(r, c, bombRadius);
 
     if (bombPlaced < bombLimit && bg.getBlockAt(r, c) is FloorBlock) {
@@ -141,6 +161,8 @@ class Player {
 
   int get posX => _x;
   int get posY => _y;
+  int get targetX => _x;
+  int get targetY => _y;
   int get playerID => _id;
   Dir get facing => _facing;
 

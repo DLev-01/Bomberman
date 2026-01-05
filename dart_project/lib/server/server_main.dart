@@ -25,7 +25,15 @@ void main(List<String> args) async {
       return;
     }
 
-    final socket = await WebSocketTransformer.upgrade(req);
+    WebSocket socket;
+    try {
+      socket = await WebSocketTransformer.upgrade(req);
+    } catch (e) {
+      print("Websocket upgrade failed!");
+      await req.response.close();
+      return;
+    }
+
     clients.add(socket);
     socketPlayer[socket] = clients.length - 1;
 
@@ -60,7 +68,7 @@ BomberModel _initializeGame() {
   final bombGrid = BaseGrid(gridRows, gridCols);
 
   final p1 = Player(1 * tileSize, 1 * tileSize, 1, 0);
-  final p2 = Player((gridRows - 1) * tileSize, (gridCols - 1) * tileSize, 1, 1);
+  final p2 = Player((gridRows - 2) * tileSize, (gridCols - 2) * tileSize, 1, 1);
 
   final players = [p1, p2];
 
@@ -86,26 +94,22 @@ void _fixSpawnPoint(Grid wallGrid, Player p) {
 }
 
 void _handleClientMessage(BomberModel model, dynamic message, int pid) {
-  final data = jsonDecode(message);
   final player = model.players[pid];
-
-  switch (data['type']) {
-    case 'move':
-      final dir = data['dir'] as String;
-      player.move(
-        model.wallGrid,
-        model.bombGrid,
-        Dir.values.firstWhere((d) => d.name == dir),
-      );
+  switch (message as String) {
+    case "W":
+      player.move(model.wallGrid, model.bombGrid, Dir.north);
       break;
-
-    case 'stop':
-      player.stopPlayer();
+    case "S":
+      player.move(model.wallGrid, model.bombGrid, Dir.south);
       break;
-
-    case 'bomb':
+    case "A":
+      player.move(model.wallGrid, model.bombGrid, Dir.west);
+      break;
+    case "D":
+      player.move(model.wallGrid, model.bombGrid, Dir.east);
+      break;
+    case "BOMB":
       player.placeBomb(model.bombGrid);
-      break;
   }
 }
 
@@ -125,8 +129,12 @@ void _sendState(BomberModel model, WebSocket socket) {
       'isDefeated': !player.alive,
       'facing': player.facing.name,
       'maxBombs': player.bombLimit,
-      'position': {'x': player.posX, 'y': player.posY},
+      'position': {'x': player.posY, 'y': player.posX},
+      'targetPos': {'x': player.targetY, 'y': player.targetX},
       'speed': player.v,
+      'state': player.isMoving
+          ? "Moving"
+          : "Idle", // TODO: modify this based targetPos
     };
     players.add(p);
   }

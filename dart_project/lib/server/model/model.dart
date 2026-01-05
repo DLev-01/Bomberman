@@ -7,7 +7,7 @@ class BomberModel {
   late List<PowerupCreator> powerups;
 
   Player? winner;
-  int _ticksLeft = 2400;
+  int _ticksLeft = 24000; // 10 mins
   bool isGameDone = false;
 
   BomberModel(this.wallGrid, this.bombGrid, this.players, this.powerups);
@@ -30,6 +30,7 @@ class BomberModel {
     int alive = players.length;
 
     for (Player player in players) {
+      player.updatePlayer();
       _checkPlayerDeath(player);
     }
 
