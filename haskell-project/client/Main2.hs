@@ -133,7 +133,7 @@ initCanvas _ = JSaddle.liftJSM $ do
   softBlock <- M.newImage "assets/images/s_wall.png"
   fireUp <- traverse (M.newImage . M.ms) ["assets/images/powerups/fire_" <> show (i :: Int) <> ".png" | i <- [0..1]]
   bombUp <- traverse (M.newImage . M.ms) ["assets/images/powerups/bomb_" <> show (i :: Int) <> ".png" | i <- [0..1]]
-  speedUp <- traverse (M.newImage . M.ms) ["assets/images/powerups/fire_" <> show (i :: Int) <> ".png" | i <- [0..1]]
+  speedUp <- traverse (M.newImage . M.ms) ["assets/images/powerups/speed_" <> show (i :: Int) <> ".png" | i <- [0..1]]
   pure $
     CanvasState
       { player1 = player1 
@@ -217,10 +217,28 @@ update (MsgSetTime milli) = do
         , game = execState Bomberman.update model'.game
         }
     
+    -- Play sounds based on final updated model
     model' <- M.get
     when (length model.game.explosions < length model'.game.explosions) $ do
       playSound ("Explosion" <> show (model'.tick `mod` 3) <> ".wav")
-
+    
+    case find (\b -> b.id == 1) model.game.players of
+      Nothing -> pure ()
+      Just player -> do
+        case find (\b -> b.id == 1) model'.game.players of
+          Nothing -> pure ()
+          Just player' -> do
+            when (any (\attr -> attr player < attr player') [(.bombRange), (.maxBombs), (.speed)]) $ do
+              playSound ("PowerUp" <> show (model'.tick `mod` 3) <> ".wav")
+    
+            when (not model.game.isGameDone && model'.game.isGameDone) $ do
+              if player'.state /= Defeated then do
+                playSound "Victory0.wav"
+              else if all (\p -> p.state == Defeated) model'.game.players then do
+                playSound "Draw0.wav"
+              else do
+                playSound ("Lose" <> show (model'.tick `mod` 3) <> ".wav")
+ 
   M.issue MsgGetTime
 ---
 update (MsgKeyEvent intSet) = do
@@ -253,7 +271,7 @@ view model =
         <> ["p" <> show (p :: Int) <> "_" <> face <> end 
           | p <- [1..4], face <- ["front", "left", "right", "back"], end <- ["", "1", "2"]]
         <> ["powerups/" <> pup <> "_" <> show (i :: Int)
-          | pup <- ["fire", "bomb"], i <- [0..1]]
+          | pup <- ["fire", "bomb", "speed"], i <- [0..1]]
       ]
 
 viewCanvas :: Model -> CanvasState -> Canvas.Canvas ()
@@ -271,7 +289,8 @@ viewCanvas model canvasState = do
           SoftBlock -> canvasState.softBlock
           PoweredFloor pup -> case pup of
             FireUp -> canvasState.fireUp !! ((model.tick `div` model.game.ticksPerSec) `mod` length canvasState.fireUp)
-            _ -> canvasState.bombUp !! ((model.tick `div` model.game.ticksPerSec) `mod` length canvasState.bombUp)
+            BombUp -> canvasState.bombUp !! ((model.tick `div` model.game.ticksPerSec) `mod` length canvasState.bombUp)
+            SpeedUp -> canvasState.speedUp !! ((model.tick `div` model.game.ticksPerSec) `mod` length canvasState.speedUp)
           _ -> canvasState.floorBlock
       Canvas.drawImage' (sprite, squareSize*(fromIntegral c), squareSize*(fromIntegral r), squareSize, squareSize)
 
@@ -295,25 +314,22 @@ viewCanvas model canvasState = do
     Canvas.drawImage'(canvasState.explosion, x, y, squareSize, squareSize)
 
   -- Draw Players (last drew)
-  (flip mapM_) [1..4] $ \p -> do
-    case find (\b -> b.id == p) model.game.players of
-      Nothing -> pure ()
-      Just player -> do
-        let 
-          playerSprite = case p of
-            1 -> canvasState.player1
-            2 -> canvasState.player2
-            3 -> canvasState.player3
-            _ -> canvasState.player4
+  (flip mapM_) model.game.players $ \player -> do
+    let 
+      playerSprite = case player.id of
+        1 -> canvasState.player1
+        2 -> canvasState.player2
+        3 -> canvasState.player3
+        _ -> canvasState.player4
 
-          frames = case player.facing of
-            South -> playerSprite.front
-            West -> playerSprite.left
-            East -> playerSprite.right
-            North -> playerSprite.back
+      frames = case player.facing of
+        South -> playerSprite.front
+        West -> playerSprite.left
+        East -> playerSprite.right
+        North -> playerSprite.back
 
-          sprite = case player.state of
-            Moving -> frames !! (model.tick `mod` length frames)
-            _ -> frames !! 0
+      sprite = case player.state of
+        Moving -> frames !! (model.tick `mod` length frames)
+        _ -> frames !! 0
 
-        Canvas.drawImage' (sprite, fromIntegral player.position.x, fromIntegral player.position.y, squareSize, squareSize)
+    Canvas.drawImage' (sprite, fromIntegral player.position.x, fromIntegral player.position.y, squareSize, squareSize)
