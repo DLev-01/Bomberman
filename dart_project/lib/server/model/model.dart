@@ -32,6 +32,13 @@ class BomberModel {
     _updatePowerups();
   }
 
+  void updateAfterGameOver(){
+    _updateBombs();
+    _updatePlayer();
+    _updateExplosions();
+    _updatePowerups();
+  }
+
   void _updatePlayer() {
     int alive = players.length;
 
@@ -50,11 +57,13 @@ class BomberModel {
       for (Player player in players) {
         if (player.alive) {
           winner = player;
+          print(winner!.playerID);
           isGameDone = true;
         }
       }
     } else if (alive == 0) {
       isGameDone = true;
+      print("Draw");
     }
   }
 

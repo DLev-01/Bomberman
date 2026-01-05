@@ -29,6 +29,7 @@ void main(List<String> args) async {
   print("SERVER LISTENING ON PORT $port");
   BomberModel model = _initializeGame(timer, numPlayers);
   bool gameStarted = false;
+  int gameOverDelay = 1000;
   Timer? gameLoop;
 
   server.listen((HttpRequest req) async {
@@ -81,7 +82,11 @@ void main(List<String> args) async {
         }
 
         if (model.isGameDone) {
-          t.cancel();
+          gameOverDelay -= 25;
+          model.updateAfterGameOver();
+          if (gameOverDelay<=0){
+            t.cancel();
+          }
         }
       });
     }
