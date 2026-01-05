@@ -113,7 +113,7 @@ class NormalBomb extends Bomb {
 }
 
 class Explosion implements Block {
-  int timeLeft = 10;
+  int timeLeft = 40;
   final Bomb _bomb;
   Explosion(this._bomb);
 
