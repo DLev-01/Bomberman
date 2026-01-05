@@ -32,7 +32,7 @@ class BomberModel {
     _updatePowerups();
   }
 
-  void updateAfterGameOver(){
+  void updateAfterGameOver() {
     _updateBombs();
     _updatePlayer();
     _updateExplosions();

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dart_project/common_types.dart';
 import 'package:dart_project/client/view.dart';
 import 'package:dart_project/client/observer.dart';
+import 'package:dart_project/client/audio_helper.dart';
 
 String getPlayerSpriteOrientation(Dir dir) {
   switch (dir) {
@@ -40,6 +41,7 @@ String parsePowerUpType(String p) {
 class BomberController implements ViewObserver {
   final BombermanView _view;
   final WebSocketChannel _socket;
+  final AudioHelper _audios = AudioHelper();
 
   BomberController(this._view, this._socket);
 
@@ -54,6 +56,7 @@ class BomberController implements ViewObserver {
   void start() async {
     _view.addObserver(this);
     await _view.start();
+    await _audios.initialize();
     _socket.stream.listen(_onServerMessage);
   }
 
@@ -134,6 +137,9 @@ class BomberController implements ViewObserver {
           curr['state'] == "Moving",
           !curr['isDefeated'],
         );
+        // if (curr['isDefeated']) {
+        //   _audios.playLoseAudio();
+        // }
       }
     }
 
@@ -201,20 +207,23 @@ class BomberController implements ViewObserver {
       int ogRow = curr['ogBomb'][0], ogCol = curr['ogBomb'][1];
       String orientation = getExplosionOrientation(ogRow - cRow, ogCol - cCol);
 
-      exists
-          ? _view.updateObject(
-              curr['cell'][0],
-              curr['cell'][1],
-              orientation,
-              gameTicks % 6 == 0,
-              key: "$cRow,$cCol,$ogRow,$ogCol",
-            )
-          : _view.addExplosion(
-              curr['cell'][0],
-              curr['cell'][1],
-              "${orientation}0.png",
-              "$cRow,$cCol,$ogRow,$ogCol",
-            );
+      if (exists) {
+        _view.updateObject(
+          curr['cell'][0],
+          curr['cell'][1],
+          orientation,
+          gameTicks % 6 == 0,
+          key: "$cRow,$cCol,$ogRow,$ogCol",
+        );
+      } else {
+        _view.addExplosion(
+          curr['cell'][0],
+          curr['cell'][1],
+          "${orientation}0.png",
+          "$cRow,$cCol,$ogRow,$ogCol",
+        );
+        _audios.playExplosionAudio();
+      }
     }
     _lastExplosions = next;
   }

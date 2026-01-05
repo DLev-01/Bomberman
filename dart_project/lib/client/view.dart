@@ -176,6 +176,7 @@ class MyWorld extends World with HasGameReference<BomberGame> {
   void addPlayer(int id, int initRow, int initCol, Sprite s) {
     players[id] = PlayerSprite(
       position: Vector2(initCol.toDouble(), initRow.toDouble()),
+      s: s,
     );
     add(players[id]!);
   }
@@ -329,11 +330,12 @@ class PlayerSprite extends SpriteComponent
   int _frame = 0;
   int _ticks = 0;
 
-  PlayerSprite({required Vector2 position})
+  PlayerSprite({required Vector2 position, required Sprite s})
     : super(
         position: position,
         size: Vector2.all(tileSize.toDouble()),
         priority: 10,
+        sprite: s,
       );
 
   void updateAttr(double row, double col, Sprite nextSprite) {
@@ -348,11 +350,6 @@ class PlayerSprite extends SpriteComponent
 
   int get frame => _frame;
   int get ticks => _ticks;
-
-  @override
-  Future<void> onLoad() async {
-    sprite = await Sprite.load('p1_front.png');
-  }
 
   @override
   bool onKeyEvent(KeyEvent event, Set<LogicalKeyboardKey> keysPressed) {

@@ -84,7 +84,7 @@ void main(List<String> args) async {
         if (model.isGameDone) {
           gameOverDelay -= 25;
           model.updateAfterGameOver();
-          if (gameOverDelay<=0){
+          if (gameOverDelay <= 0) {
             t.cancel();
           }
         }
