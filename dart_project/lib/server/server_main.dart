@@ -132,9 +132,7 @@ void _sendState(BomberModel model, WebSocket socket) {
       'position': {'x': player.posY, 'y': player.posX},
       'targetPos': {'x': player.targetY, 'y': player.targetX},
       'speed': player.v,
-      'state': player.isMoving
-          ? "Moving"
-          : "Idle", // TODO: modify this based targetPos
+      'state': player.isMoving ? "Moving" : "Idle",
     };
     players.add(p);
   }
