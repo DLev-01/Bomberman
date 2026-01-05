@@ -236,7 +236,7 @@ spawnPlayer bid = do
             y = -1
           },
           speed = 8,
-          maxBombs = 1,
+          maxBombs = 2,
           bombRange = 1
           }
       modify $ \game -> game {players = game.players <> [player]}
@@ -309,7 +309,6 @@ update = do
       let 
         bomb' = bomb {fuse = bomb.fuse - 1}
       if bomb'.fuse <= 0 then do
-        modify $ \game -> game {bombs = filter (/= bomb) game.bombs}
         explodeBomb bomb
       else do
         modify $ \game -> game {bombs = updateIf (\_ -> bomb') (== bomb) game.bombs}
@@ -400,11 +399,9 @@ movePlayer bid dir = do
           collidedBombs :: Vec2 -> [Bomb]
           collidedBombs pos =  filter (\b -> b.cell `elem` (cells pos)) game.bombs
 
-          ocb = collidedBombs oldPos
-
           treadable pos =
             all walkable (getObjs game pos)
-            && (null (collidedBombs pos) || ocb == collidedBombs pos)
+            && (all (`elem` (collidedBombs oldPos)) (collidedBombs pos))
           
           treadPos pos = takeWhile treadable [pos{x = pos.x+i*dx, y = pos.y+i*dy} | i <- [1..player.speed]]
 
@@ -440,7 +437,8 @@ spawnBomb bid = do
             fuse = game.ticksPerSec
           }
 
-        when (length (filter (\b -> b.owner == bomber.id) game.bombs) < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor) $ do 
+        bombs <- gets (.bombs)
+        when (length (filter (\b -> b.owner == bomber.id) bombs) < bomber.maxBombs && (game.grid.objs !! r) !! c == Floor && not (any (\b -> b.cell == (r,c)) bombs)) $ do
           modify $ \game' -> game' {bombs = game'.bombs <> [bomb]}
 
 explodeBomb :: Bomb -> State BombermanGame ()
@@ -462,6 +460,13 @@ explodeBomb bomb = do
 
     cells = (r,c) : concatMap ray drdc
   
+  -- Remove bomb first before exploding
+  modify $ \game' -> game' {bombs = filter (/= bomb) game'.bombs}
+  explodeCells bomb cells
+
+-- avoids recomputation of cells
+explodeCells :: Bomb -> [Cell] -> State BombermanGame ()
+explodeCells bomb cells = do
   mapM_ explodeCell cells
   where
     explodeCell :: Cell -> State BombermanGame ()
@@ -474,7 +479,7 @@ explodeBomb bomb = do
           duration = game.ticksPerSec
         }
 
-        pupChance = 0.1
+        pupChance = 1
 
       case (game.grid.objs !! r) !! c of
         HardBlock -> pure ()
@@ -505,10 +510,11 @@ explodeBomb bomb = do
             explosions = game'.explosions <> [explosion]
             }
 
+      -- Defeat players in cell
       players <- gets (.players)
       (flip mapM_) players $ \player -> do
-        cells <- collidedCells player
-        when ((r,c) `elem` cells) $ do
+        ccells <- collidedCells player
+        when ((r,c) `elem` ccells) $ do
           modify $ \game' -> game' {players = updateIf (\p -> p {state = Defeated}) (\p -> p.id == player.id) game'.players}
       
       -- Chain bombs (exploding bomb should have been removed first)

@@ -128,6 +128,8 @@ executable client
     -- Base language which the package is written in.
     default-language: Haskell2010
 
+    ghc-options: -threaded  
+
 executable server
     -- Import common warning flags.
     import:           warnings
