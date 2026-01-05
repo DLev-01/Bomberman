@@ -40,7 +40,6 @@ class BombermanView {
     bool isMoving,
     bool isAlive,
   ) {
-    // print("Updating Player...");
     if (!isAlive) {
       _game?.removePlayer(id);
     } else {
