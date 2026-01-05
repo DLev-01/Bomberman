@@ -1,3 +1,4 @@
+{-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE NamedFieldPuns #-}
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -34,12 +35,19 @@ screenHeight = squareSize * 13
 
 main :: IO ()
 main = M.run $ M.startApp app
-  where
-    app =
-      (M.component initModel Main.update view)
-        { M.initialAction = Just MsgGetTime
-        , M.subs = [M.keyboardSub handleKey]
-        }
+ where
+  app =
+    (M.component initModel Main.update view)
+      { M.initialAction = Just MsgGetTime
+      , M.subs = [M.keyboardSub MsgKeyEvent]
+      }
+
+playSound :: String -> M.Transition Model Msg
+playSound filename = M.io $ do
+  cons <- JSaddle.jsg ("Audio" :: String)
+  audio <- JSaddle.new cons ["assets/sounds/" <> filename]
+  _ <- audio JSaddle.# ("play" :: String) $ ()
+  pure MsgNoOp
 
 type AnimationFrames = [M.Image]
 
@@ -142,26 +150,13 @@ initCanvas _ = JSaddle.liftJSM $ do
       , speedUp = speedUp
       }
 
-handleKey :: IntSet -> Msg
-handleKey intSet
-  | IntSet.member 32 intSet = MsgBomb         -- Spacebar
-  | IntSet.member 37 intSet = MsgMove West    -- Leftarrow
-  | IntSet.member 38 intSet = MsgMove North   -- Uparrow
-  | IntSet.member 39 intSet = MsgMove East    -- Rightarrow
-  | IntSet.member 40 intSet = MsgMove South   -- Downarrow
-  | IntSet.member 65 intSet = MsgMove West    -- A
-  | IntSet.member 68 intSet = MsgMove East    -- D
-  | IntSet.member 83 intSet = MsgMove South   -- S
-  | IntSet.member 87 intSet = MsgMove North   -- W
-  | otherwise = MsgNoOp
-
 data Model = Model
   { time :: Double
   , lastMilli :: Double
   , tick :: Int
   , game :: BombermanGame
-  }
-  deriving (Show, Eq)
+  , intSet :: IntSet
+  } deriving (Show, Eq)
 
 initModel :: Model
 initModel =
@@ -170,13 +165,13 @@ initModel =
     , lastMilli = 0
     , tick = 0
     , game = execState (spawnPlayer 1) makeBombermanGame
+    , intSet = IntSet.empty
     }
 
 data Msg
   = MsgGetTime
   | MsgSetTime Double
-  | MsgMove Direction
-  | MsgBomb
+  | MsgKeyEvent IntSet
   | MsgNoOp
   deriving (Show, Eq)
 
@@ -194,34 +189,42 @@ update (MsgSetTime milli) = do
     lastMilli = model.lastMilli
     
     diff = if milli >= lastMilli then milli - lastMilli else 1000 - lastMilli + milli
+    
+    keyPressed = (flip IntSet.member) model.intSet
 
-  -- if model.vx /= newVx || model.vy /= newVy
-  --   then do
-  --     M.io $ do
-  --       cons <- JSaddle.jsg ("Audio" :: String)
-  --       audio <- JSaddle.new cons ["assets/images/jump.wav" :: String]
-  --       _ <- audio JSaddle.# ("play" :: String) $ ()
-  --       pure MsgNoOp
-  --   else do
-  --     M.io $ pure MsgNoOp
+  -- update every tick  
+  when (diff * fromIntegral model.game.ticksPerSec >= 1000) $ do
+    -- Handle Input
+    if keyPressed 38 || keyPressed 87 then do
+      M.modify $ \model' -> model' {game = execState (movePlayer 1 North) model'.game}
+    else if keyPressed 40 || keyPressed 83 then do
+      M.modify $ \model' -> model' {game = execState (movePlayer 1 South) model'.game}
+    else if keyPressed 37 || keyPressed 65 then do
+      M.modify $ \model' -> model' {game = execState (movePlayer 1 West) model'.game}
+    else if keyPressed 39 || keyPressed 68 then do
+      M.modify $ \model' -> model' {game = execState (movePlayer 1 East) model'.game}
+    else do
+      pure ()
 
-  -- update every tick
-  when (diff * (fromIntegral model.game.ticksPerSec) >= 1000) $ do
-    M.put $
-      model
-        { time = model.time + diff
+    when (keyPressed 32) $ do
+      M.modify $ \model' -> model' {game = execState (spawnBomb 1) model'.game}
+        
+    M.modify $ \model' ->
+      model'
+        { time = model'.time + diff
         , lastMilli = milli
-        , tick = model.tick + 1
-        , game = execState Bomberman.update model.game
+        , tick = model'.tick + 1
+        , game = execState Bomberman.update model'.game
         }
+    
+    model' <- M.get
+    when (length model.game.explosions < length model'.game.explosions) $ do
+      playSound ("Explosion" <> show (model'.tick `mod` 3) <> ".wav")
 
   M.issue MsgGetTime
 ---
-update (MsgMove dir) = do
-  M.modify $ \model -> model {game = execState (movePlayer 1 dir) model.game}
----
-update MsgBomb = do
-  M.modify $ \model -> model {game = execState (spawnBomb 1) model.game}
+update (MsgKeyEvent intSet) = do
+  M.modify $ \model -> model {intSet = intSet}
 ---
 update MsgNoOp = pure ()
 
