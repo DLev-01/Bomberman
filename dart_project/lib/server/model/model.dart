@@ -12,10 +12,11 @@ class BomberModel {
 
   BomberModel(
     this.wallGrid,
-    this.bombGrid, 
-    this.players, 
+    this.bombGrid,
+    this.players,
     this.powerups,
-    this._ticksLeft);
+    this._ticksLeft,
+  );
 
   void updateObjects() {
     if (isGameDone) return;

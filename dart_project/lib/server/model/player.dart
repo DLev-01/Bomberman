@@ -122,8 +122,8 @@ class Player {
   }
 
   bool placeBomb(Grid bg, Bomb bomb) {
-    int r = (_x + 2 + (tileSize ~/ 2)) ~/ tileSize,
-        c = (_y + 3 + (tileSize ~/ 2)) ~/ tileSize;
+    int r = (_x + (tileSize ~/ 2)) ~/ tileSize,
+        c = (_y + (tileSize ~/ 2)) ~/ tileSize;
     if (bombPlaced < bombLimit && bg.getBlockAt(r, c).canPlaceBomb()) {
       bg.setBlockAt(r, c, bomb);
       _bombs.add(bomb);
@@ -152,7 +152,7 @@ class Player {
 
   void die() {
     _hp--;
-    if (_hp <= 0){
+    if (_hp <= 0) {
       _alive = false;
       return;
     }

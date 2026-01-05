@@ -5,7 +5,7 @@ abstract class Bomb implements Block {
   final int _col;
   int _radius;
   int _timeDetonation = 120;
-  bool _collidable = false; 
+  bool _collidable = false;
 
   Bomb(this._row, this._col, this._radius);
 
@@ -13,7 +13,7 @@ abstract class Bomb implements Block {
   bool onEnter(Player player) => !_collidable;
 
   @override
-  bool canPlaceBomb(){
+  bool canPlaceBomb() {
     return false;
   }
 
@@ -37,7 +37,6 @@ abstract class Bomb implements Block {
     Grid bombGrid,
     List<PowerupCreator> powerups,
   );
- 
 
   @override
   String get name => "Bomb";
@@ -125,7 +124,7 @@ class Explosion implements Block {
   }
 
   @override
-  bool canPlaceBomb(){
+  bool canPlaceBomb() {
     return false;
   }
 

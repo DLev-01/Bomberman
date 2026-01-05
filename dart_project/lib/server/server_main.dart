@@ -6,16 +6,18 @@ import 'package:dart_project/server/model/model.dart';
 
 void main(List<String> args) async {
   if (args.length != 4 || args[2] != "--host") {
-    print('Usage: dart run server_main.dart <number of players> <timer> --host <port>');
+    print(
+      'Usage: dart run server_main.dart <number of players> <timer> --host <port>',
+    );
     return;
   }
 
   final int numPlayers = int.tryParse(args[0])!;
-  if (numPlayers<2 || numPlayers>4) {
+  if (numPlayers < 2 || numPlayers > 4) {
     print('The number of players must be between 2 to 4');
   }
   final int timer = int.tryParse(args[1])!;
-  if (timer < 30 || timer > 24000) {
+  if (timer < 30 || timer > 600) {
     print('Timer must be between 30 and 600');
     return;
   }
@@ -51,18 +53,21 @@ void main(List<String> args) async {
     print("Player ${clients.length} connected");
     print("There are ${clients.length} players connected.");
 
-    socket.listen((message) {
-      final pid = socketPlayer[socket]!;
-      if (!model.isGameDone) {
-        _handleClientMessage(model, message, pid);
-      }
-    }, onDone: () {
-      print("Player ${socketPlayer[socket]! + 1} disconnected");
+    socket.listen(
+      (message) {
+        final pid = socketPlayer[socket]!;
+        if (!model.isGameDone) {
+          _handleClientMessage(model, message, pid);
+        }
+      },
+      onDone: () {
+        print("Player ${socketPlayer[socket]! + 1} disconnected");
 
-      socketPlayer.remove(socket);
-      clients.remove(socket);
-      socket.close();
-    });
+        socketPlayer.remove(socket);
+        clients.remove(socket);
+        socket.close();
+      },
+    );
 
     if (!gameStarted && clients.length == numPlayers) {
       gameStarted = true;
@@ -91,7 +96,7 @@ BomberModel _initializeGame(int timer, int numPlayers) {
   final p1 = Player(1 * tileSize, 1 * tileSize, 1, 0);
   final p2 = Player((gridRows - 2) * tileSize, (gridCols - 2) * tileSize, 1, 1);
   final p3 = Player((gridRows - 2) * tileSize, 1 * tileSize, 1, 2);
-  final p4 = Player( 1 * tileSize, (gridCols - 2) * tileSize, 1, 3);
+  final p4 = Player(1 * tileSize, (gridCols - 2) * tileSize, 1, 3);
 
   final players = [p1, p2, p3, p4];
 
@@ -101,7 +106,7 @@ BomberModel _initializeGame(int timer, int numPlayers) {
 
   List<Player> activePlayers = [];
 
-  for (int i = 0; i<numPlayers; i++) {
+  for (int i = 0; i < numPlayers; i++) {
     activePlayers.add(players[i]);
   }
 
@@ -111,7 +116,7 @@ BomberModel _initializeGame(int timer, int numPlayers) {
     () => SpeedUp(),
   ];
 
-  return BomberModel(wallGrid, bombGrid, activePlayers, powerups, timer);
+  return BomberModel(wallGrid, bombGrid, activePlayers, powerups, timer * fps);
 }
 
 void _fixSpawnPoint(Grid wallGrid, Player p) {
@@ -138,8 +143,8 @@ void _handleClientMessage(BomberModel model, dynamic message, int pid) {
       player.move(model.wallGrid, model.bombGrid, Dir.east);
       break;
     case "BOMB":
-      int r = (player.posX + 2 + (tileSize ~/ 2)) ~/ tileSize,
-          c = (player.posY + 3 + (tileSize ~/ 2)) ~/ tileSize;
+      int r = (player.posX + (tileSize ~/ 2)) ~/ tileSize,
+          c = (player.posY + (tileSize ~/ 2)) ~/ tileSize;
       Bomb bomb = NormalBomb(r, c, player.bombRadius);
       player.placeBomb(model.bombGrid, bomb);
   }
@@ -206,10 +211,11 @@ void _sendState(BomberModel model, WebSocket socket) {
         row.add({'tag': "SoftBlock"});
       } else if (block is HardBlock) {
         row.add({'tag': "HardBlock"});
+      } else if (block is Powerup) {
+        // should be checked first since Powerup <: floorblock
+        row.add({'contents': _powerupType(block), 'tag': 'PoweredFloor'});
       } else if (block is FloorBlock) {
         row.add({'tag': 'Floor'});
-      } else if (block is Powerup) {
-        row.add({'contents': _powerupType(block), 'tag': 'PoweredFloor'});
       }
     }
     objs.add(row);

@@ -70,14 +70,18 @@ class BombermanView {
     _game?.addStaticObject(row, col, floorBlock, 0);
   }
 
-  void addBomb(int row, int col, String img) {
+  void addBomb(int row, int col) {
     // print("Adding Bomb...");
     _game?.addObject(row, col, _sprites['bomb1.png']!, 1, 'bomb');
   }
 
+  void addPowerUp(int row, int col, String img) {
+    _game?.addObject(row, col, _sprites[img]!, 1, 'powerup');
+  }
+
   void addExplosion(int row, int col, String img) {
     // print("Adding Explosion...");
-    _game?.addObject(row, col, _sprites['explosion.png']!, 1, 'explosion');
+    _game?.addObject(row, col, _sprites[img]!, 1, 'explosion');
   }
 
   void removeAllExplosions() {
@@ -193,6 +197,7 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     final key = "$row,$col";
 
     if (blocks.containsKey(key)) {
+      print(blocks[key]!.name);
       blocks[key]!.removeFromParent();
     }
 
@@ -216,7 +221,7 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     if (component != null) {
       component.removeFromParent();
       players.remove(id);
-    } else {}
+    }
   }
 
   void removeObject(int row, int col) {
@@ -225,7 +230,7 @@ class MyWorld extends World with HasGameReference<BomberGame> {
     if (component != null) {
       component.removeFromParent();
       blocks.remove(key);
-    } else {}
+    }
   }
 
   void removeAllExplosions() {
@@ -300,10 +305,6 @@ class StaticBlockSprite extends SpriteComponent {
     required Sprite sprite,
     required int prio,
   }) : super(position: position, size: size, sprite: sprite, priority: prio);
-
-  void updateSprite(Sprite s) {
-    sprite = s;
-  }
 }
 
 class BlockSprite extends SpriteComponent {

@@ -1,6 +1,5 @@
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'dart:convert';
-import 'package:dart_project/constants.dart';
 import 'package:dart_project/common_types.dart';
 import 'package:dart_project/client/view.dart';
 import 'package:dart_project/client/observer.dart';
@@ -18,6 +17,26 @@ String getPlayerSpriteOrientation(Dir dir) {
   }
 }
 
+String getExplosionOrientation(int dRow, int dCol) {
+  if (dRow == 0 && dCol == 0) {
+    return "explosion_base";
+  } else if (dRow == 0) {
+    return "explosion_x";
+  } else {
+    return "explosion_y";
+  }
+}
+
+String parsePowerUpType(String p) {
+  if (p == "fireup") {
+    return "powerFire";
+  } else if (p == "speedup") {
+    return "powerSpeed";
+  } else {
+    return "powerFire";
+  }
+}
+
 class BomberController implements ViewObserver {
   final BombermanView _view;
   final WebSocketChannel _socket;
@@ -29,6 +48,7 @@ class BomberController implements ViewObserver {
   List<Map<String, dynamic>> _lastExplosions = [];
   List<Map<String, dynamic>> _lastPlayers = [];
   List<Map<String, dynamic>> _lastSoftBlocks = [];
+  List<Map<String, dynamic>> _lastPowerUps = [];
 
   @override
   void start() async {
@@ -49,6 +69,7 @@ class BomberController implements ViewObserver {
     final explosions = data['explosions'];
     final bombs = data['bombs'];
     final softBlocks = [];
+    final powerups = [];
     final gameTicks = data['timer'];
 
     final objects = grid['objs'];
@@ -64,14 +85,19 @@ class BomberController implements ViewObserver {
         } else if (obj == "Floor") {
           _view.addFloorBlock(row, col);
         } else if (obj == "PoweredFloor") {
-          continue;
+          powerups.add({
+            'cell': [row, col],
+            'type': objects[row][col]['contents'] as String,
+          });
         }
       }
     }
+
     _syncPlayers(players);
     _syncBombs(bombs, gameTicks);
-    _syncExplosions(explosions);
+    _syncExplosions(explosions, gameTicks);
     _syncSoftBlocks(softBlocks);
+    _syncPowerUps(powerups, gameTicks);
   }
 
   void _syncPlayers(List<dynamic> playersData) {
@@ -138,18 +164,15 @@ class BomberController implements ViewObserver {
               'bomb',
               gameTicks % 10 == 0,
             )
-          : _view.addBomb(curr['cell'][0], curr['cell'][1], "bomb1.png");
+          : _view.addBomb(curr['cell'][0], curr['cell'][1]);
     }
 
     _lastBombs = next;
   }
 
-  void _syncExplosions(List<dynamic> explosions) {
+  void _syncExplosions(List<dynamic> explosions, int gameTicks) {
     final next = explosions.cast<Map<String, dynamic>>();
-
-    // if (_lastExplosions.isEmpty) {
-    //   _view.removeAllExplosions();
-    // }
+    // print(next);
 
     for (final old in _lastExplosions) {
       if (!next.any(
@@ -165,20 +188,65 @@ class BomberController implements ViewObserver {
             e['cell'][0] == curr['cell'][0] && e['cell'][1] == curr['cell'][1],
       );
 
+      int cRow = curr['cell'][0], cCol = curr['cell'][1];
+      int ogRow = curr['ogBomb'][0], ogCol = curr['ogBomb'][1];
+      String orientation = getExplosionOrientation(ogRow - cRow, ogCol - cCol);
+
       exists
           ? _view.updateObject(
               curr['cell'][0],
               curr['cell'][1],
-              "explosion",
-              false,
+              orientation,
+              gameTicks % 6 == 0,
             )
           : _view.addExplosion(
               curr['cell'][0],
               curr['cell'][1],
-              "explosion.png",
+              "${orientation}0.png",
             );
     }
-    _lastExplosions = next;
+    _lastExplosions = next
+        .map(
+          (e) => {
+            'cell': List<int>.from(e['cell']),
+            'ogBomb': List<int>.from(e['ogBomb']),
+          },
+        )
+        .toList();
+  }
+
+  void _syncPowerUps(List<dynamic> powerups, int gameTicks) {
+    final next = powerups.cast<Map<String, dynamic>>();
+
+    for (final old in _lastPowerUps) {
+      if (!next.any(
+        (e) => e['cell'][0] == old['cell'][0] && e['cell'][1] == old['cell'][1],
+      )) {
+        _view.removeObject(old['cell'][0], old['cell'][1]);
+      }
+    }
+
+    for (final curr in next) {
+      final exists = _lastPowerUps.any(
+        (e) =>
+            e['cell'][0] == curr['cell'][0] && e['cell'][1] == curr['cell'][1],
+      );
+
+      String powerUp = (curr['type'] as String).toLowerCase();
+      exists
+          ? _view.updateObject(
+              curr['cell'][0],
+              curr['cell'][1],
+              powerUp,
+              gameTicks % 10 == 0,
+            )
+          : _view.addPowerUp(
+              curr['cell'][0],
+              curr['cell'][1],
+              "${parsePowerUpType(powerUp)}0.png",
+            );
+    }
+    _lastPowerUps = next;
   }
 
   void _syncSoftBlocks(List<dynamic> softBlock) {

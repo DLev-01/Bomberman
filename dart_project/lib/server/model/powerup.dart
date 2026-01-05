@@ -14,6 +14,8 @@ abstract class Powerup extends FloorBlock {
   }
 
   void modifyPlayer(Player player);
+  @override
+  String get name => "PUP";
 }
 
 class FireUp extends Powerup {

@@ -1,6 +1,7 @@
 const int gridRows = 13;
 const int gridCols = 15;
 const int tileSize = 16;
+const int fps = 40;
 
 const Map<int, Map<String, List<String>>> playerAnimationFrames = {
   0: {
@@ -31,7 +32,33 @@ const Map<int, Map<String, List<String>>> playerAnimationFrames = {
 
 const Map<String, List<String>> animationFrames = {
   'bomb': ['bomb1.png', 'bomb2.png', 'bomb3.png'],
-  'explosion': ['explosion.png'],
+  'explosion_base': [
+    'explosion_base0.png',
+    'explosion_base1.png',
+    'explosion_base2.png',
+    'explosion_base3.png',
+    'explosion_base4.png',
+    'explosion_base5.png',
+    'explosion_base6.png',
+  ],
+  'explosion_y': [
+    'explosion_y0.png',
+    'explosion_y1.png',
+    'explosion_y2.png',
+    'explosion_y3.png',
+    'explosion_y4.png',
+    'explosion_y5.png',
+    'explosion_y6.png',
+  ],
+  'explosion_x': [
+    'explosion_x0.png',
+    'explosion_x1.png',
+    'explosion_x2.png',
+    'explosion_x3.png',
+    'explosion_x4.png',
+    'explosion_x5.png',
+    'explosion_x6.png',
+  ],
   'softblock': [
     's_block.png',
     's_block_destroyed1.png',
@@ -41,6 +68,9 @@ const Map<String, List<String>> animationFrames = {
     's_block_destroyed5.png',
     's_block_destroyed6.png',
   ],
+  'bombup': ['powerBomb0.png', 'powerBomb1.png'],
+  'fireup': ['powerFire0.png', 'powerFire1.png'],
+  'speedup': ['powerSpeed0.png', 'powerSpeed1.png'],
 };
 
 const List<String> assetImages = [
@@ -97,7 +127,27 @@ const List<String> assetImages = [
   'bomb1.png',
   'bomb2.png',
   'bomb3.png',
-  'explosion.png',
+  'explosion_base0.png',
+  'explosion_base1.png',
+  'explosion_base2.png',
+  'explosion_base3.png',
+  'explosion_base4.png',
+  'explosion_base5.png',
+  'explosion_base6.png',
+  'explosion_y0.png',
+  'explosion_y1.png',
+  'explosion_y2.png',
+  'explosion_y3.png',
+  'explosion_y4.png',
+  'explosion_y5.png',
+  'explosion_y6.png',
+  'explosion_x0.png',
+  'explosion_x1.png',
+  'explosion_x2.png',
+  'explosion_x3.png',
+  'explosion_x4.png',
+  'explosion_x5.png',
+  'explosion_x6.png',
   's_block.png',
   's_block_destroyed1.png',
   's_block_destroyed2.png',
@@ -105,11 +155,10 @@ const List<String> assetImages = [
   's_block_destroyed4.png',
   's_block_destroyed5.png',
   's_block_destroyed6.png',
+  'powerBomb0.png',
+  'powerBomb1.png',
+  'powerFire0.png',
+  'powerFire1.png',
+  'powerSpeed0.png',
+  'powerSpeed1.png',
 ];
-
-const Map<String, int> tickFlag = {
-  'bomb': 2,
-  'explosion': 4,
-  'player': 50,
-  'softblock': 4,
-};
