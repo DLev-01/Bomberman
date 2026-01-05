@@ -8,7 +8,7 @@ module Main where
 
 import Bomberman
 import Data.List (find)
-import Control.Monad (when)
+import Control.Monad (when, forever)
 import Control.Monad.State (execState)
 
 import qualified Miso as M
@@ -26,6 +26,20 @@ import qualified Language.Javascript.JSaddle as JSaddle
 import qualified Miso.CSS as CSS
 -- import Miso.Canvas (TextAlignType (TextAlignCenter))
 
+import Control.Concurrent (MVar, forkIO, newEmptyMVar, putMVar, readMVar, threadDelay)
+import Control.Monad.IO.Class (liftIO)
+import Network.Socket (withSocketsDo)
+import qualified Network.WebSockets as WS
+
+import Data.Foldable (forM_)
+import Data.Aeson (FromJSON, decode, encode)
+import Data.Functor (void)
+import qualified Data.Text as T
+import GHC.IO (unsafePerformIO)
+import qualified Data.ByteString.Lazy as BL
+import Data.Text (Text)
+import qualified Data.Text.Encoding as TE
+
 squareSize :: Double
 squareSize = 32
 screenWidth :: Double
@@ -33,14 +47,47 @@ screenWidth = squareSize * 15
 screenHeight :: Double
 screenHeight = squareSize * 13
 
+connMVar :: MVar WS.Connection
+connMVar = unsafePerformIO newEmptyMVar
+
 main :: IO ()
-main = M.run $ M.startApp app
- where
-  app =
-    (M.component initModel Main.update view)
-      { M.initialAction = Just MsgGetTime
-      , M.subs = [M.keyboardSub MsgKeyEvent]
-      }
+main = do
+  liftIO $ void $ forkIO $ do
+    WS.runClient "127.0.0.1" 15000 "/" $ \conn -> do
+      putStrLn "Connected to Server!"
+      putMVar connMVar conn
+      
+      let waitForever = threadDelay maxBound
+      waitForever
+    
+  putStrLn "Starting game..."
+  M.run $ M.startApp app
+  where
+    app =
+      (M.component initModel Main.update view)
+        { M.initialAction = Just MsgGetTime
+        , M.subs = [M.keyboardSub MsgKeyEvent, wsSub]
+        }
+
+wsSub :: M.Sub Msg
+wsSub dispatch = do
+  dispatch MsgNoOp 
+
+  JSaddle.liftJSM $ forever $ do
+    conn <- M.liftIO $ readMVar connMVar
+    raw <- M.liftIO $ WS.receiveData conn
+    M.liftIO $ putStrLn $ "Got raw: " <> T.unpack raw 
+    dispatch (MsgRawJSON raw) -- for debug json view on top
+
+    case textToViewData raw of
+      Just newGameState -> 
+        dispatch (MsgServerUpdate newGameState)
+      Nothing -> do
+        M.liftIO $ putStrLn $ "ERROR: Failed to decode server message"
+        dispatch MsgNoOp
+
+textToViewData :: Text -> Maybe BombermanGame
+textToViewData raw = decode . BL.fromStrict . TE.encodeUtf8 $ raw
 
 playSound :: String -> M.Transition Model Msg
 playSound filename = M.io $ do
@@ -156,6 +203,7 @@ data Model = Model
   , tick :: Int
   , game :: BombermanGame
   , intSet :: IntSet
+  , debugJSON :: T.Text
   } deriving (Show, Eq)
 
 initModel :: Model
@@ -166,12 +214,15 @@ initModel =
     , tick = 0
     , game = execState (spawnPlayer 1) makeBombermanGame
     , intSet = IntSet.empty
+    , debugJSON = "Waiting for server..."
     }
 
 data Msg
   = MsgGetTime
   | MsgSetTime Double
   | MsgKeyEvent IntSet
+  | MsgServerUpdate BombermanGame
+  | MsgRawJSON T.Text
   | MsgNoOp
   deriving (Show, Eq)
 
@@ -196,26 +247,46 @@ update (MsgSetTime milli) = do
   when (diff * fromIntegral model.game.ticksPerSec >= 1000) $ do
     -- Handle Input
     if keyPressed 38 || keyPressed 87 then do
-      M.modify $ \model' -> model' {game = execState (movePlayer 1 North) model'.game}
+      -- M.modify $ \model' -> model' {game = execState (movePlayer 1 North) model'.game}
+      M.io $ M.liftIO $ do
+        conn <- readMVar connMVar
+        WS.sendTextData conn ("W" :: T.Text)
+        pure MsgNoOp
     else if keyPressed 40 || keyPressed 83 then do
-      M.modify $ \model' -> model' {game = execState (movePlayer 1 South) model'.game}
+      -- M.modify $ \model' -> model' {game = execState (movePlayer 1 South) model'.game}
+      M.io $ M.liftIO $ do
+        conn <- readMVar connMVar
+        WS.sendTextData conn ("S" :: T.Text)
+        pure MsgNoOp
     else if keyPressed 37 || keyPressed 65 then do
-      M.modify $ \model' -> model' {game = execState (movePlayer 1 West) model'.game}
+      -- M.modify $ \model' -> model' {game = execState (movePlayer 1 West) model'.game}
+      M.io $ M.liftIO $ do
+        conn <- readMVar connMVar
+        WS.sendTextData conn ("A" :: T.Text)
+        pure MsgNoOp
     else if keyPressed 39 || keyPressed 68 then do
-      M.modify $ \model' -> model' {game = execState (movePlayer 1 East) model'.game}
+      -- M.modify $ \model' -> model' {game = execState (movePlayer 1 East) model'.game}
+      M.io $ M.liftIO $ do
+        conn <- readMVar connMVar
+        WS.sendTextData conn ("D" :: T.Text)
+        pure MsgNoOp
     else do
       pure ()
 
     when (keyPressed 32) $ do
-      M.modify $ \model' -> model' {game = execState (spawnBomb 1) model'.game}
+      -- M.modify $ \model' -> model' {game = execState (spawnBomb 1) model'.game}
+      M.io $ M.liftIO $ do
+        conn <- readMVar connMVar
+        WS.sendTextData conn ("BOMB" :: T.Text)
+        pure MsgNoOp
         
-    M.modify $ \model' ->
-      model'
-        { time = model'.time + diff
-        , lastMilli = milli
-        , tick = model'.tick + 1
-        , game = execState Bomberman.update model'.game
-        }
+    -- M.modify $ \model' ->
+    --   model'
+    --     { time = model'.time + diff
+    --     , lastMilli = milli
+    --     , tick = model'.tick + 1
+    --     , game = execState Bomberman.update model'.game
+    --     }
     
     -- Play sounds based on final updated model
     model' <- M.get
@@ -244,12 +315,18 @@ update (MsgSetTime milli) = do
 update (MsgKeyEvent intSet) = do
   M.modify $ \model -> model {intSet = intSet}
 ---
+update (MsgServerUpdate newGameState) = do
+  M.modify $ \model -> model { game = newGameState }
+---
+update (MsgRawJSON raw) = do
+  M.modify $ \model -> model { debugJSON = raw }
+---
 update MsgNoOp = pure ()
 
 view :: Model -> M.View Model Msg
 view model =
   H.div_ []
-    ( [ H.textarea_ [P.rows_ "20", P.cols_ "40"] [M.text $ M.ms $ show model]
+    ( [ H.textarea_ [P.rows_ "30", P.cols_ "200"] [M.text $ M.ms $ show model]
       , H.br_ []
       , Canvas.canvas
           [ P.width_ (M.ms screenWidth)
