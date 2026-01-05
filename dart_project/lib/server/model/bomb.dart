@@ -4,7 +4,7 @@ abstract class Bomb implements Block {
   final int _row;
   final int _col;
   int _radius;
-  int _timeDetonation = 120;
+  int _timeDetonation = fps * 3;
   bool _collidable = false;
 
   Bomb(this._row, this._col, this._radius);
@@ -113,7 +113,7 @@ class NormalBomb extends Bomb {
 }
 
 class Explosion implements Block {
-  int timeLeft = 40;
+  int timeLeft = fps;
   final Bomb _bomb;
   Explosion(this._bomb);
 
