@@ -15,7 +15,7 @@ void main(List<String> args) async {
     print('The number of players must be between 2 to 4');
   }
   final int timer = int.tryParse(args[1])!;
-  if (timer < 30 || timer > 24000) {
+  if (timer < 30 || timer > 600) {
     print('Timer must be between 30 and 600');
     return;
   }
@@ -138,7 +138,10 @@ void _handleClientMessage(BomberModel model, dynamic message, int pid) {
       player.move(model.wallGrid, model.bombGrid, Dir.east);
       break;
     case "BOMB":
-      player.placeBomb(model.bombGrid);
+      int r = (player.posX + 2 + (tileSize ~/ 2)) ~/ tileSize,
+          c = (player.posY + 3 + (tileSize ~/ 2)) ~/ tileSize;
+      Bomb bomb = NormalBomb(r, c, player.bombRadius);
+      player.placeBomb(model.bombGrid, bomb);
   }
 }
 

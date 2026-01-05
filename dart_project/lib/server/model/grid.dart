@@ -32,15 +32,16 @@ abstract class Grid {
 }
 
 class BaseGrid extends Grid {
+  final rng = Random();
   BaseGrid(super._gridRows, super._gridCols);
 
   @override
   void generate() {
-    placeHard();
-    placeSoft();
+    _placeHard();
+    _placeSoft();
   }
 
-  void placeHard() {
+  void _placeHard() {
     for (int i = 0; i < _gridRows; i++) {
       for (int j = 0; j < _gridCols; j++) {
         if (i == 0 || j == 0 || i == _gridRows - 1 || j == _gridCols - 1) {
@@ -52,9 +53,7 @@ class BaseGrid extends Grid {
     }
   }
 
-  void placeSoft() {
-    final rng = Random();
-
+  void _placeSoft() {
     for (int i = 0; i < _gridRows; i++) {
       for (int j = 0; j < _gridCols; j++) {
         if (_blocks[i][j] is HardBlock) continue;
@@ -67,3 +66,4 @@ class BaseGrid extends Grid {
     }
   }
 }
+

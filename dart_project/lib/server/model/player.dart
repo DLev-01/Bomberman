@@ -121,12 +121,10 @@ class Player {
     }
   }
 
-  bool placeBomb(Grid bg) {
+  bool placeBomb(Grid bg, Bomb bomb) {
     int r = (_x + 2 + (tileSize ~/ 2)) ~/ tileSize,
         c = (_y + 3 + (tileSize ~/ 2)) ~/ tileSize;
-    Bomb bomb = NormalBomb(r, c, bombRadius);
-
-    if (bombPlaced < bombLimit && bg.getBlockAt(r, c) is FloorBlock) {
+    if (bombPlaced < bombLimit && bg.getBlockAt(r, c).canPlaceBomb()) {
       bg.setBlockAt(r, c, bomb);
       _bombs.add(bomb);
       bombPlaced++;

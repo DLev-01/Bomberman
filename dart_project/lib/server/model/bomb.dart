@@ -4,13 +4,18 @@ abstract class Bomb implements Block {
   final int _row;
   final int _col;
   int _radius;
-  int _timeDetonation = 120; // 25 ms per tick (40 fps)
-  bool _collidable = false; // cant collide when placed initially
+  int _timeDetonation = 120;
+  bool _collidable = false; 
 
   Bomb(this._row, this._col, this._radius);
 
   @override
   bool onEnter(Player player) => !_collidable;
+
+  @override
+  bool canPlaceBomb(){
+    return false;
+  }
 
   void setCollision() {
     _collidable = true;
@@ -32,9 +37,10 @@ abstract class Bomb implements Block {
     Grid bombGrid,
     List<PowerupCreator> powerups,
   );
+ 
+
   @override
   String get name => "Bomb";
-
   int get row => _row;
   int get col => _col;
   int get radius => _radius;
@@ -116,6 +122,11 @@ class Explosion implements Block {
   bool onEnter(Player player) {
     player.die();
     return true;
+  }
+
+  @override
+  bool canPlaceBomb(){
+    return false;
   }
 
   @override
