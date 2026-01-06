@@ -33,8 +33,10 @@ String parsePowerUpType(String p) {
     return "powerFire";
   } else if (p == "speedup") {
     return "powerSpeed";
+  } else if (p == "bombup") {
+    return "powerBomb";
   } else {
-    return "powerFire";
+    return "unknown";
   }
 }
 
