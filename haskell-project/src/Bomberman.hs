@@ -167,7 +167,7 @@ makeBombermanGame = BombermanGame {
   bombs = [],
   explosions = [],
   ticksPerSec = ticksPerSec,
-  timer = ticksPerSec * 60 * 15,
+  timer = ticksPerSec * 60 * 3,
   rng = rng
 } 
   where
@@ -288,21 +288,23 @@ collidedCells player = do
 -- update tick
 update :: State BombermanGame ()
 update = do
-  _ <- rand   -- update randomizer (to keep things interesting)
-
+  _ <- rand -- update rng (to keep things interesting)
   game <- get
-  when (not game.isGameDone && not (null game.players)) $ do
+
+  when (not game.isGameDone) $ do
+    when (game.timer <= 0 || length (filter (\p -> p.state /= Defeated) game.players) <= 1) $ do
+      modify $ \game' -> game' {
+        isGameDone = True,
+        timer = game.ticksPerSec  -- Continue updating world for 1 sec 
+        }
+
+  when (0 < game.timer) $ do
+    modify $ \game' -> game' {timer = game'.timer - 1}
+
+    -- Update world
     mapM_ updateBomb =<< gets (.bombs)
     mapM_ updateExplosion =<< gets (.explosions)
     mapM_ updatePlayer =<< gets (.players)
-
-    timer <- gets (.timer)
-    players <- gets (.players)
-    if timer <= 0 || length (filter (\p -> not (p.state == Defeated)) players) <= 0 then do
-      modify $ \game' -> game' {isGameDone = True}
-    else do
-      modify $ \game' -> game' {timer = game'.timer - 1}
-
   where
     updateBomb :: Bomb -> State BombermanGame ()
     updateBomb bomb = do
@@ -371,7 +373,7 @@ movePlayer bid dir = do
   case find (\b -> b.id == bid) game.players of
     Nothing -> pure ()
     Just player -> do
-      when (player.state /= Defeated) $ do
+      when (not game.isGameDone && player.state /= Defeated) $ do
         let 
           (dx, dy) = case dir of
             North -> (0, -1)
@@ -424,7 +426,7 @@ spawnBomb bid = do
   case find (\b -> b.id == bid) game.players of
     Nothing -> pure ()
     Just bomber -> do
-      when (bomber.state /= Defeated) $ do
+      when (not game.isGameDone && bomber.state /= Defeated) $ do
         let
           -- Get closest cell to center 
           r = (bomber.position.y + (game.cellSize `div` 2)) `div` game.cellSize

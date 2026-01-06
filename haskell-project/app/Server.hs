@@ -14,6 +14,7 @@ import Control.Monad (forM_, forever, when)
 import Control.Monad.State (execState)
 import Control.Concurrent (MVar, newMVar, modifyMVar_, readMVar, threadDelay, forkIO)
 import qualified Network.WebSockets as WS
+import GHC.IO (noDuplicate)
 
 type Id = Int
 
@@ -24,13 +25,17 @@ data Client = Client {
 
 data ServerState = ServerState {
   clients :: [Client],
-  game :: BombermanGame
+  game :: BombermanGame,
+  requiredPlayers :: Int
 }
 
-newServerState :: ServerState
-newServerState = ServerState {
+newServerState :: Int -> Int -> ServerState
+newServerState nPlayers time = ServerState {
   clients = [],
-  game = makeBombermanGame
+  game = makeBombermanGame {
+    timer = time * 40
+  },
+  requiredPlayers = nPlayers
 }
 
 numClients :: ServerState -> Int
@@ -58,12 +63,13 @@ broadcast state = do
         ]
     WS.sendTextData client.conn (encode message)
 
-main :: IO ()
-main = do
-  state <- newMVar newServerState
+main :: Int -> Int -> Int -> IO ()
+main nPlayers timeSeconds port = do
+  state <- newMVar (newServerState nPlayers timeSeconds)
   _ <- forkIO $ loopGame state
-  putStrLn "Server listening on 127.0.0.1:15000"
-  WS.runServer "127.0.0.1" 15000 $ application state
+  putStrLn ("Server listening on 127.0.0.1:" <> show port)
+  putStrLn $ "Waiting for " <> show nPlayers <> " players..."
+  WS.runServer "127.0.0.1" port $ application state
 
 application :: MVar ServerState -> WS.ServerApp
 application state pending = do
@@ -94,7 +100,7 @@ application state pending = do
 talk :: Client -> MVar ServerState -> IO ()
 talk client state = forever $ do
   -- sstate <- readMVar state
-  broadcast =<< readMVar state
+  -- broadcast =<< readMVar state
 
   msg <- WS.receiveData client.conn :: IO Text
 
@@ -111,12 +117,24 @@ talk client state = forever $ do
 
 -- game loops in background until termination
 loopGame :: MVar ServerState -> IO ()
-loopGame state = forever $ do
-  s <- readMVar state
-  broadcast s
-  
-  modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game}
+loopGame state = do
+  waitForPlayers
+  putStrLn "Players Complete! Game Started."
 
-  let
-    second = 1000000  -- µs
-  threadDelay (second `div` s.game.ticksPerSec)
+  forever $ do
+    s <- readMVar state
+    broadcast s
+  
+    modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game}
+
+    let
+      second = 1000000  -- µs
+    threadDelay (second `div` s.game.ticksPerSec)
+  where
+    waitForPlayers = do
+       s <- readMVar state
+       if length s.clients >= s.requiredPlayers
+         then return ()
+         else do
+           threadDelay 1000000 -- wait 1 second and check again
+           waitForPlayers
