@@ -1,62 +1,56 @@
-{-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE NamedFieldPuns #-}
 {-# LANGUAGE OverloadedRecordDot #-}
+{-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE NoFieldSelectors #-}
+{-# LANGUAGE DuplicateRecordFields #-}
 
-module Main (main) where
+module Main where
 
+import View
 import Bomberman
-import System.IO
-import Data.List (find)
-import Control.Monad.State
-
-printGame :: BombermanGame -> IO ()
-printGame game = do
-  print game.timer
-  mapM_ print game.grid.objs
-  print game.players
-  print game.bombs
-  print game.explosions
+import Control.Monad (when)
+import Control.Monad.State (execState)
+import Data.Time.Clock (getCurrentTime)
+import Data.Time.Clock.POSIX (utcTimeToPOSIXSeconds)
+import qualified Data.IntSet as IntSet
+import qualified Miso as M
 
 main :: IO ()
 main = do
-  hSetBuffering stdin NoBuffering
-  hSetEcho stdin False  -- hide input
-  evalStateT initGame (makeBombermanGame 67)
+  time <- getCurrentTime
+  let
+    seed = round $ utcTimeToPOSIXSeconds time
+    
+    initGame = (makeBombermanGame seed) {timer = 69420}
+    initModel' = initModel {game = execState (spawnPlayer 1) initGame}
+    initModel'' = initModel' {game = execState (spawnPlayer 2) initModel'.game}
 
-initGame :: StateT BombermanGame IO ()
-initGame = do
-  modify $ execState (spawnPlayer 1)
-  gameLoop 
+    app =
+      (M.component (initModel'') Main.update view)
+        { M.initialAction = Just MsgNoOp
+        , M.subs = [M.keyboardSub MsgKeyEvent]
+        }
+  View.main app
 
-gameLoop :: StateT BombermanGame IO ()
-gameLoop = do
-  game <- get
-  liftIO $ print "--"
-  liftIO $ printGame game
+update :: Msg -> M.Transition Model Msg
+update (MsgKeyEvent intSet) = do
+  View.update (MsgKeyEvent intSet)
+  let
+    keyPressed = (flip IntSet.member) intSet
+  if keyPressed 38 || keyPressed 87 then do
+    M.modify $ \model -> model {game = execState (movePlayer 1 North) model.game}
+  else if keyPressed 40 || keyPressed 83 then do
+    M.modify $ \model -> model {game = execState (movePlayer 1 South) model.game}
+  else if keyPressed 37 || keyPressed 65 then do
+    M.modify $ \model -> model {game = execState (movePlayer 1 West) model.game}
+  else if keyPressed 39 || keyPressed 68 then do
+    M.modify $ \model -> model {game = execState (movePlayer 1 East) model.game}
+  else do
+    pure ()
 
-  c <- liftIO getChar
-  case c of 
-    'w' -> modify $ execState (movePlayer 1 North)
-    'a' -> modify $ execState (movePlayer 1 West)
-    's' -> modify $ execState (movePlayer 1 South)
-    'd' -> modify $ execState (movePlayer 1 East)
-    ' ' -> modify $ execState (spawnBomb 1)
-    _ ->  liftIO $ print c
-
-  -- Update game by one tick
-  modify $ execState update
-
-  p1 <- player1
-  case p1 of 
-    Nothing -> pure ()
-    Just player -> do
-      done <- gets (.isGameDone)
-      if player.state == Defeated || done then do
-        liftIO $ print "GAMEOVER"
-        pure ()
-      else do
-        gameLoop
-  where
-    player1 = do
-      game <- get
-      pure (find (\p -> p.id == 1) game.players)
+  when (keyPressed 32) $ do
+    M.modify $ \model -> model {game = execState (spawnBomb 1) model.game}
+  
+  when (keyPressed 13) $ do
+    M.modify $ \model -> model {game = execState (Bomberman.update) model.game}
+update msg = View.update msg

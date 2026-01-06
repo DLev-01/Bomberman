@@ -33,11 +33,13 @@ data ServerState = ServerState {
 newServerState :: Int -> Int -> Int -> ServerState
 newServerState nPlayers time seed = ServerState {
   clients = [],
-  game = (makeBombermanGame seed) {
-    timer = time * 40
+  game = initGame {
+    timer = time * initGame.ticksPerSec
   },
   requiredPlayers = nPlayers
 }
+  where
+    initGame = makeBombermanGame seed
 
 numClients :: ServerState -> Int
 numClients = length . (.clients)

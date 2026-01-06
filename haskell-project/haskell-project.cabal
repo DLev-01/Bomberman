@@ -132,7 +132,7 @@ executable haskell-project
       Server, 
       Client
 
-test-suite server-test
+test-suite test
     -- Import common warning flags.
     import:           warnings
 
@@ -161,4 +161,7 @@ test-suite server-test
       mtl,
       miso,
       jsaddle,
-      containers
+      containers,
+      time
+    
+    ghc-options:      -threaded 

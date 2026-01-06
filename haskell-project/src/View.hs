@@ -69,7 +69,9 @@ update (MsgGetGame (pid, game)) = do
   playSounds model model'
 ---
 update (MsgKeyEvent intSet) = do
-  M.modify $ \model' -> model' {intSet = intSet}
+  model <- M.get
+  when (intSet /= model.intSet) $ do
+    M.modify $ \model' -> model' {intSet = intSet}
 
 playSound :: String -> M.Transition Model Msg
 playSound filename = M.io $ do
