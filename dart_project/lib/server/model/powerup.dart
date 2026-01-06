@@ -37,12 +37,10 @@ class BombUp extends Powerup {
 }
 
 class SpeedUp extends Powerup {
-  final maxSpeed = 4;
   SpeedUp();
 
   @override
   void modifyPlayer(Player player) {
-    if (player.v >= maxSpeed) return;
-    if (!consumed) player.v += 1;
+    if (!consumed) player.v += 4;
   }
 }

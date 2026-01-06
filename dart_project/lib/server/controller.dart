@@ -85,10 +85,10 @@ class ServerController {
     final bombGrid = BaseGrid(gridRows, gridCols);
 
     final players = [
-      Player(1 * tileSize, 1 * tileSize, 1, 1),
-      Player((gridRows - 2) * tileSize, (gridCols - 2) * tileSize, 1, 2),
-      Player((gridRows - 2) * tileSize, 1 * tileSize, 1, 3),
-      Player(1 * tileSize, (gridCols - 2) * tileSize, 1, 4),
+      Player(1 * tileSize, 1 * tileSize, 4, 1),
+      Player(1 * tileSize, (gridCols - 2) * tileSize, 4, 2),
+      Player((gridRows - 2) * tileSize, 1 * tileSize, 4, 3),
+      Player((gridRows - 2) * tileSize, (gridCols - 2) * tileSize, 4, 4),
     ];
 
     for (final p in players) {
@@ -213,7 +213,7 @@ class ServerController {
       'players': players,
       'bombs': bombs,
       'explosions': explosions,
-      'ticksPerSec': 1,
+      'ticksPerSec': fps,
       'timer': model.ticks,
     };
 

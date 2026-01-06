@@ -8,10 +8,7 @@ void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (args.length != 2) {
-    throw ArgumentError(
-      'Expected 2 arguments: <ip> <port>\n'
-      'Example: 192.168.1.101 25000',
-    );
+    throw ArgumentError('Expected 2 arguments: <ip> <port>\n');
   }
 
   final ip = args[0];

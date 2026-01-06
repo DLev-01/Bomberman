@@ -24,20 +24,10 @@ class Player {
   Player(this._x, this._y, this.v, this._id);
 
   bool _canMove(int dRow, int dCol, Grid g) {
-    // print(
-    //   "PLAYER $_id is trying to move to: ($dRow, $dCol) => (${(dRow ~/ tileSize)}, ${(dCol ~/ tileSize)})",
-    // );
-
     for (Cell p in _collidingCells(dRow, dCol)) {
       Block currBlock = g.getBlockAt(p.first, p.second);
-      // print([p.first, p.second, currBlock.name]);
       if (!currBlock.onEnter(this)) {
-        // print("COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})");
         return false;
-      } else {
-        // print(
-        //   "NOT COLLIDING WITH ${currBlock.name} at (${p.first}, ${p.second})",
-        // );
       }
     }
 
@@ -46,12 +36,12 @@ class Player {
 
   // anchored top-left
   List<Cell> _collidingCells(int dRow, int dCol) {
-    int bottomHitBox = (dRow + (tileSize - 3)) ~/ tileSize;
-    int rightHitBox = (dCol + (tileSize - 5)) ~/ tileSize;
+    int bottomHitBox = (dRow + (tileSize - 1)) ~/ tileSize;
+    int rightHitBox = (dCol + (tileSize - 1)) ~/ tileSize;
 
-    Cell top = Cell(x: (dRow + 3) ~/ tileSize, y: (dCol + 5) ~/ tileSize);
-    Cell right = Cell(x: (dRow + 3) ~/ tileSize, y: rightHitBox);
-    Cell bottom = Cell(x: bottomHitBox, y: (dCol + 5) ~/ tileSize);
+    Cell top = Cell(x: (dRow) ~/ tileSize, y: (dCol) ~/ tileSize);
+    Cell right = Cell(x: (dRow) ~/ tileSize, y: rightHitBox);
+    Cell bottom = Cell(x: bottomHitBox, y: (dCol) ~/ tileSize);
     Cell bottomRight = Cell(x: bottomHitBox, y: rightHitBox);
 
     List<Cell> ret = [top, right, bottom, bottomRight];
