@@ -71,16 +71,18 @@ class BomberController implements ViewObserver {
 
   void _onServerMessage(dynamic message) {
     final data = jsonDecode(message);
-    final bomberID = data['bomberID'];
 
-    final grid = data['grid'];
-    final players = data['players'];
-    final explosions = data['explosions'];
-    final bombs = data['bombs'];
+    final state = data['game'];
+    final pid = data['pid'];
+
+    final grid = state['grid'];
+    final players = state['players'];
+    final explosions = state['explosions'];
+    final bombs = state['bombs'];
     final softBlocks = [];
     final powerups = [];
-    final gameTicks = data['timer'];
-    final isGameOver = data['isGameDone'];
+    final gameTicks = state['timer'];
+    final isGameOver = state['isGameDone'];
 
     final objects = grid['objs'];
     for (int row = 0; row < grid['rows']; row++) {
@@ -104,7 +106,7 @@ class BomberController implements ViewObserver {
     }
 
     _syncTimer(gameTicks);
-    _syncPlayers(players, isGameOver, bomberID);
+    _syncPlayers(players, isGameOver, pid);
     _syncBombs(bombs, gameTicks);
     _syncExplosions(explosions, gameTicks);
     _syncSoftBlocks(softBlocks);
@@ -117,9 +119,11 @@ class BomberController implements ViewObserver {
     _view.addTimer(mins, secs % 60);
   }
 
-  void _syncPlayers(List<dynamic> playersData, bool isGameOver, int bomberID) {
+  void _syncPlayers(List<dynamic> playersData, bool isGameOver, int pid) {
     final players = playersData.cast<Map<String, dynamic>>();
     final isDraw = !players.any((p) => p['isDefeated']);
+
+    int winnerID = -1;
 
     for (int i = 0; i < players.length; i++) {
       final curr = players[i];
@@ -160,13 +164,25 @@ class BomberController implements ViewObserver {
           curr['state'] == "Moving",
           !curr['isDefeated'],
         );
-        if (isGameOver && curr['id'] == bomberID && !didPlayEndSound) {
+        if (isGameOver && curr['id'] == pid && !didPlayEndSound) {
           if (isDraw) {
             playDrawAudio();
           } else {
+            if (curr['isDefeated']) {}
             curr['isDefeated'] ? playLoseAudio() : playWinAudio();
           }
           didPlayEndSound = true;
+        }
+
+        if (isGameOver) {
+          if (!isDraw && !curr['isDefeated']) {
+            winnerID = curr['id'];
+          }
+        }
+
+        if (prev['isDefeated'] as bool != curr['isDefeated'] as bool &&
+            curr['isDefeated']) {
+          playDeadPlayerAudio();
         }
 
         if (powerChanged(
@@ -179,6 +195,15 @@ class BomberController implements ViewObserver {
         )) {
           playPowerUpAudio();
         }
+      }
+    }
+    if (isGameOver) {
+      if (winnerID == -1) {
+        _view.renderDrawMsg();
+      } else if (winnerID == pid) {
+        _view.renderWinMsg();
+      } else {
+        _view.renderLoseMsg(winnerID + 1);
       }
     }
 
@@ -353,10 +378,14 @@ class BomberController implements ViewObserver {
   }
 
   void playLoseAudio() {
-    _audio.playUI('Lose0.mp3');
+    _audio.playUI('Lose.mp3');
   }
 
   void playDrawAudio() {
     _audio.playUI('Draw0.mp3');
+  }
+
+  void playDeadPlayerAudio() {
+    _audio.playEffect('Dead1.mp3');
   }
 }

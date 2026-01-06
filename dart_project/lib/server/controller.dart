@@ -203,19 +203,18 @@ class ServerController {
       objs.add(row);
     }
 
-    socket.add(
-      jsonEncode({
-        'bombs': bombs,
-        'cellSize': tileSize,
-        'explosions': explosions,
-        'grid': {'cols': gridCols, 'rows': gridRows, 'objs': objs},
-        'isGameDone': model.isGameDone,
-        'players': players,
-        'ticksPerSec': 1,
-        'timer': model.ticks,
-        'bomberID': pid,
-      }),
-    );
+    final state = {
+      'bombs': bombs,
+      'cellSize': tileSize,
+      'explosions': explosions,
+      'grid': {'cols': gridCols, 'rows': gridRows, 'objs': objs},
+      'isGameDone': model.isGameDone,
+      'players': players,
+      'ticksPerSec': 1,
+      'timer': model.ticks,
+    };
+
+    socket.add(jsonEncode({'game': state, 'pid': pid}));
   }
 
   String _powerupType(Powerup p) {

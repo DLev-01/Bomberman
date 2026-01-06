@@ -70,14 +70,14 @@ class BombermanView {
     final textPaint = TextPaint(
       style: TextStyle(
         color: const Color.fromARGB(255, 255, 255, 255),
-        fontSize: (tileSize - 1).toDouble(),
+        fontSize: (tileSize - 3).toDouble(),
       ),
     );
     TextComponent timer = TextComponent(
       text: text,
       position: Vector2(
         (0 * tileSize).toDouble(),
-        (gridRows * tileSize).toDouble(),
+        ((gridRows - 0.2) * tileSize).toDouble(),
       ),
       anchor: Anchor.topLeft,
       textRenderer: textPaint,
@@ -91,12 +91,12 @@ class BombermanView {
   }
 
   void addHardBlock(int row, int col) {
-    Sprite hardBlock = _sprites["hard_block.png"]!;
+    Sprite hardBlock = _sprites['hard_block.png']!;
     _game?.addStaticObject(row, col, hardBlock, 1);
   }
 
   void addFloorBlock(int row, int col) {
-    Sprite floorBlock = _sprites["floor_block.png"]!;
+    Sprite floorBlock = _sprites['floor_block.png']!;
     _game?.addStaticObject(row, col, floorBlock, 0);
   }
 
@@ -113,6 +113,63 @@ class BombermanView {
   void addExplosion(int row, int col, String img, String key) {
     // print("Adding Explosion...");
     _game?.addObject(row, col, _sprites[img]!, 1, key: key);
+  }
+
+  void renderDrawMsg() {
+    final textPaint = TextPaint(
+      style: TextStyle(
+        color: const Color.fromARGB(255, 255, 255, 255),
+        fontSize: (tileSize - 3).toDouble(),
+      ),
+    );
+    TextComponent msg = TextComponent(
+      text: "Game ends in Draw!",
+      position: Vector2(
+        ((gridCols ~/ 2) * tileSize).toDouble(),
+        ((gridRows - 0.2) * tileSize).toDouble(),
+      ),
+      anchor: Anchor.topLeft,
+      textRenderer: textPaint,
+    );
+    _game?.addText(msg, (gridRows), gridCols ~/ 2);
+  }
+
+  void renderWinMsg() {
+    final textPaint = TextPaint(
+      style: TextStyle(
+        color: const Color.fromARGB(255, 255, 255, 255),
+        fontSize: (tileSize - 3).toDouble(),
+      ),
+    );
+    TextComponent msg = TextComponent(
+      text: "You win!",
+      position: Vector2(
+        ((gridCols ~/ 2) * tileSize).toDouble(),
+        ((gridRows - 0.2) * tileSize).toDouble(),
+      ),
+      anchor: Anchor.topLeft,
+      textRenderer: textPaint,
+    );
+    _game?.addText(msg, (gridRows), gridCols ~/ 2);
+  }
+
+  void renderLoseMsg(int winner) {
+    final textPaint = TextPaint(
+      style: TextStyle(
+        color: const Color.fromARGB(255, 255, 255, 255),
+        fontSize: (tileSize - 3).toDouble(),
+      ),
+    );
+    TextComponent msg = TextComponent(
+      text: "Player $winner wins!",
+      position: Vector2(
+        ((gridCols ~/ 2) * tileSize).toDouble(),
+        ((gridRows - 0.2) * tileSize).toDouble(),
+      ),
+      anchor: Anchor.topLeft,
+      textRenderer: textPaint,
+    );
+    _game?.addText(msg, (gridRows), gridCols ~/ 2);
   }
 }
 
