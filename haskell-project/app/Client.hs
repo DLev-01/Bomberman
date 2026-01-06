@@ -289,34 +289,37 @@ update (MsgServerUpdate message) = do
   model <- M.get
 
   -- Play sounds based on new model
-  when (length model.game.explosions < length message.gameState.explosions) $ do
-    playSound ("Explosion" <> show (message.gameState.timer `mod` 3) <> ".wav")
+  let
+    game = model.game
+    game' = message.gameState
+  when (length game.explosions < length game'.explosions) $ do
+    playSound ("Explosion" <> show (game'.timer `mod` 3) <> ".wav")
   
-  forM_ model.game.players $ \oldP -> do
-    case find (\p -> p.id == oldP.id) message.gameState.players of
+  forM_ game.players $ \oldP -> do
+    case find (\p -> p.id == oldP.id) game'.players of
       Just newP -> do
          when (oldP.state /= Defeated && newP.state == Defeated && newP.id /= model.pid) $ do
-             playSound ("Dead" <> show (message.gameState.timer `mod` 3) <> ".wav")
+             playSound ("Dead" <> show (game'.timer `mod` 3) <> ".wav")
       Nothing -> pure ()
   
-  case find (\b -> b.id == model.pid) model.game.players of
+  case find (\b -> b.id == model.pid) game.players of
     Nothing -> pure ()
     Just player -> do
-      case find (\b -> b.id == message.bid) message.gameState.players of
+      case find (\b -> b.id == message.bid) game'.players of
         Nothing -> pure ()
         Just player' -> do
           when (any (\attr -> attr player < attr player') [(.bombRange), (.maxBombs), (.speed)]) $ do
-            playSound ("PowerUp" <> show (message.gameState.timer `mod` 3) <> ".wav")
+            playSound ("PowerUp" <> show (game'.timer `mod` 3) <> ".wav")
   
-          when (not model.game.isGameDone && message.gameState.isGameDone) $ do
+          when (0 < game.timer && game'.timer <= 0) $ do
             if player'.state /= Defeated then do
               playSound "Victory0.wav"
-            else if all (\p -> p.state == Defeated) message.gameState.players then do
+            else if all (\p -> p.state == Defeated) game'.players then do
               playSound "Draw0.wav"
             else do
               playSound "Lose.wav"
 
-  M.modify $ \model' -> model' { pid = message.bid, game = message.gameState }
+  M.modify $ \model' -> model' { pid = message.bid, game = game' }
 ---
 update (MsgRawJSON raw) = do
   M.modify $ \model -> model { debugJSON = raw }
@@ -359,8 +362,8 @@ viewCanvas model canvasState = do
 
   drawWorld 0 50
   drawTimer (screenWidth/2) 0
-  when model.game.isGameDone $ do
-     drawResult (screenWidth/2) (screenHeight/2)
+  when (model.game.isGameDone && model.game.timer <= 0) $ do
+    drawResult (screenWidth/2) (screenHeight/2)
 
   where
     drawWorld :: Double -> Double -> Canvas.Canvas ()
@@ -447,7 +450,12 @@ viewCanvas model canvasState = do
 
     drawResult :: Double -> Double -> Canvas.Canvas ()
     drawResult x y = do
+      let
+        alivePlayers = filter (\p -> p.state /= Defeated) model.game.players
+        resultMessage = case alivePlayers of
+          [player] -> "P" <> show player.id <> " won!"
+          _ -> "Draw"
       Canvas.font "bold 50px Arial"
       Canvas.textAlign TextAlignCenter
       Canvas.fillStyle (Canvas.ColorArg (RGB 255 215 0))
-      Canvas.fillText (M.ms $ model.game.resultMessage, x, y)
+      Canvas.fillText (M.ms $ resultMessage, x, y)

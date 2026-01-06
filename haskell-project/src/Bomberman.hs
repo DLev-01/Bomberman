@@ -23,8 +23,6 @@ module Bomberman (
 ) where
 
 import Data.List (find)
-import Data.Text (Text)
-import qualified Data.Text as T
 import Data.Aeson
 import GHC.Generics (Generic)
 import System.Random (StdGen, mkStdGen, random)
@@ -96,8 +94,6 @@ data Bomberman = Bomberman {
 
 data BombermanGame = BombermanGame {
   isGameDone :: Bool,
-  resultMessage :: Text,
-  endGameTimer :: Maybe Tick,
   cellSize :: Int,
   grid :: Grid,
   players :: [Bomberman],
@@ -120,7 +116,6 @@ instance ToJSON Bomberman
 instance ToJSON BombermanGame where
   toJSON game = object 
     [ "isGameDone" .= game.isGameDone
-    , "resultMessage" .= game.resultMessage
     , "cellSize" .= game.cellSize
     , "grid" .= game.grid
     , "players" .= game.players
@@ -143,7 +138,6 @@ instance FromJSON Bomberman
 instance FromJSON BombermanGame where
   parseJSON = withObject "BombermanGame" $ \v -> do
     isGameDone  <- v .: "isGameDone"
-    resultMessage <- v .:? "resultMessage" .!= ""
     cellSize    <- v .: "cellSize"
     grid        <- v .: "grid"
     players     <- v .: "players"
@@ -154,8 +148,6 @@ instance FromJSON BombermanGame where
     let rng = mkStdGen 0 
     return BombermanGame
       { isGameDone = isGameDone
-      , resultMessage = resultMessage
-      , endGameTimer = Nothing
       , cellSize = cellSize
       , grid = grid
       , players = players
@@ -169,8 +161,6 @@ instance FromJSON BombermanGame where
 makeBombermanGame :: BombermanGame
 makeBombermanGame = BombermanGame {
   isGameDone = False,
-  resultMessage = "",
-  endGameTimer = Nothing,
   cellSize = cellSize,
   grid = initGrid nROWS nCOLS,
   players = [],
@@ -298,52 +288,24 @@ collidedCells player = do
 -- update tick
 update :: State BombermanGame ()
 update = do
+  _ <- rand -- update rng (to keep things interesting)
   game <- get
 
-  -- results logic
-  let 
-    alivePlayers = filter (\p -> p.state /= Defeated) game.players
-    aliveCount = length alivePlayers
+  when (not game.isGameDone) $ do
+    when (game.timer <= 0 || length (filter (\p -> p.state /= Defeated) game.players) <= 1) $ do
+      modify $ \game' -> game' {
+        isGameDone = True,
+        timer = game.ticksPerSec  -- Continue updating world for 1 sec 
+        }
 
-  if game.isGameDone then
-    pure ()
-  else if game.timer <= 0 then
-    -- time ran out
-    modify $ \g -> g { isGameDone = True, resultMessage = "Draw" }
-  else
-    case aliveCount of
-      0 -> 
-        -- all players died
-        modify $ \g -> g { isGameDone = True, resultMessage = "Draw" }
-      
-      1 -> do
-        case game.endGameTimer of
-          Nothing -> 
-            -- start 1 second delay
-            modify $ \g -> g { endGameTimer = Just g.ticksPerSec }
-          Just t -> 
-            if t <= 0 then
-              let winner = head alivePlayers 
-              in modify $ \g -> g { isGameDone = True, resultMessage = "P" <> (T.pack $ show winner.id) <> " win" }
-            else
-              modify $ \g -> g { endGameTimer = Just (t - 1) }
-        
-        runPhysics
-        
-      _ -> do 
-        modify $ \g -> g { endGameTimer = Nothing }
-        runPhysics
+  when (0 < game.timer) $ do
+    modify $ \game' -> game' {timer = game'.timer - 1}
 
+    -- Update world
+    mapM_ updateBomb =<< gets (.bombs)
+    mapM_ updateExplosion =<< gets (.explosions)
+    mapM_ updatePlayer =<< gets (.players)
   where
-    runPhysics :: State BombermanGame ()
-    runPhysics = do
-      _ <- rand 
-      modify $ \g -> g { timer = g.timer - 1 }
-
-      mapM_ updateBomb =<< gets (.bombs)
-      mapM_ updateExplosion =<< gets (.explosions)
-      mapM_ updatePlayer =<< gets (.players)
-
     updateBomb :: Bomb -> State BombermanGame ()
     updateBomb bomb = do
       let 
@@ -411,7 +373,7 @@ movePlayer bid dir = do
   case find (\b -> b.id == bid) game.players of
     Nothing -> pure ()
     Just player -> do
-      when (player.state /= Defeated) $ do
+      when (not game.isGameDone && player.state /= Defeated) $ do
         let 
           (dx, dy) = case dir of
             North -> (0, -1)
@@ -464,7 +426,7 @@ spawnBomb bid = do
   case find (\b -> b.id == bid) game.players of
     Nothing -> pure ()
     Just bomber -> do
-      when (bomber.state /= Defeated) $ do
+      when (not game.isGameDone && bomber.state /= Defeated) $ do
         let
           -- Get closest cell to center 
           r = (bomber.position.y + (game.cellSize `div` 2)) `div` game.cellSize
