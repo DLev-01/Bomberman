@@ -60,7 +60,9 @@ library
 
     -- Modules exported by the library.
     exposed-modules:  
-      Bomberman
+      Bomberman,
+      View,
+      Common
     
     -- Modules included in this library but not exported.
     -- other-modules:
@@ -74,7 +76,10 @@ library
       random,
       mtl,
       aeson,
-      text
+      text,
+      miso,
+      jsaddle,
+      containers
 
     -- Directories containing source files.
     hs-source-dirs:   src
@@ -125,8 +130,7 @@ executable haskell-project
 
     other-modules: 
       Server, 
-      Client,
-      Common
+      Client
 
 test-suite server-test
     -- Import common warning flags.
