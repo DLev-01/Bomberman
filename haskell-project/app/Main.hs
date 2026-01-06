@@ -25,7 +25,7 @@ main = do
                 else Server.main players seconds port
          _ -> die "Invalid arguments."
 
-    -- use client: PORT=XXXXX <ip> <server port>
+    -- use client: PORT=<client port> <ip> <server port>
     [ip, portStr] -> 
        case readMaybe portStr of
          Just port -> Client.main ip port
@@ -34,4 +34,4 @@ main = do
     _ -> do
       putStrLn "Usage:"
       putStrLn "  Server: <players 2-4> <time 30-600> --host <port>"
-      putStrLn "  Client: <ip> <server port>"
+      putStrLn "  Client: PORT=<client port> <ip> <server port>"
