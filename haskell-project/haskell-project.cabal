@@ -73,7 +73,8 @@ library
       base ^>=4.21.0.0, 
       random,
       mtl,
-      aeson
+      aeson,
+      text
 
     -- Directories containing source files.
     hs-source-dirs:   src

@@ -352,6 +352,8 @@ viewCanvas model canvasState = do
 
   drawWorld 0 50
   drawTimer (screenWidth/2) 0
+  when model.game.isGameDone $ do
+     drawResult (screenWidth/2) (screenHeight/2)
 
   where
     drawWorld :: Double -> Double -> Canvas.Canvas ()
@@ -435,3 +437,10 @@ viewCanvas model canvasState = do
       Canvas.font "30px arial"
       Canvas.textAlign TextAlignCenter
       Canvas.fillText (M.ms $ format mins <> ":" <> format sec, x, y + 30)
+
+    drawResult :: Double -> Double -> Canvas.Canvas ()
+    drawResult x y = do
+      Canvas.font "bold 50px Arial"
+      Canvas.textAlign TextAlignCenter
+      Canvas.fillStyle (Canvas.ColorArg (RGB 255 215 0))
+      Canvas.fillText (M.ms $ model.game.resultMessage, x, y)
