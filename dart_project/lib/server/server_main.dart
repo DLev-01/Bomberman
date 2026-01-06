@@ -24,7 +24,7 @@ void main(List<String> args) async {
   final int port = int.tryParse(args[3])!;
 
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
-  print("SERVER LISTENING ON PORT $port");
+  print('Server is running on: ${server.address.address}:${server.port}');
 
   final controller = ServerController(
     numPlayers: numPlayers,
