@@ -229,7 +229,7 @@ initModel =
     , lastMilli = 0
     , tick = 0
     , pid  = -1
-    , game = makeBombermanGame
+    , game = makeBombermanGame 0
     , intSet = IntSet.empty
     , debugJSON = "Waiting for server..."
     }

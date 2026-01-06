@@ -158,8 +158,8 @@ instance FromJSON BombermanGame where
       , rng = rng
       }
 
-makeBombermanGame :: BombermanGame
-makeBombermanGame = BombermanGame {
+makeBombermanGame :: Int -> BombermanGame
+makeBombermanGame seed = BombermanGame {
   isGameDone = False,
   cellSize = cellSize,
   grid = initGrid nROWS nCOLS,
@@ -175,12 +175,24 @@ makeBombermanGame = BombermanGame {
     nCOLS = 15
     cellSize = 32
     softChance = 0.4
-    seed = 67
     ticksPerSec = 40
 
     rng = mkStdGen seed
 
-    playerCells = [(1,1),(1,nCOLS-2),(nROWS-2,1),(nROWS-2,nCOLS-2)]
+    playerCells = [
+      (1,1),
+      (1,2),
+      (2,1),
+      (1,nCOLS-2),
+      (1,nCOLS-3),
+      (2,nCOLS-2),
+      (nROWS-2,1),
+      (nROWS-2,2),
+      (nROWS-3,2),
+      (nROWS-2,nCOLS-2),
+      (nROWS-2,nCOLS-3),
+      (nROWS-3,nCOLS-3)
+      ]
     
     initGrid :: Int -> Int -> Grid
     initGrid rows cols =

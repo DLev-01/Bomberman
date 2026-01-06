@@ -113,6 +113,7 @@ executable haskell-project
       bytestring,
       random,
       mtl,
+      time
 
     -- Directories containing source files.
     hs-source-dirs:   app

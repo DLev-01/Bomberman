@@ -21,7 +21,7 @@ main :: IO ()
 main = do
   hSetBuffering stdin NoBuffering
   hSetEcho stdin False  -- hide input
-  evalStateT initGame makeBombermanGame
+  evalStateT initGame (makeBombermanGame 67)
 
 initGame :: StateT BombermanGame IO ()
 initGame = do

@@ -9,6 +9,8 @@ module Server where
 import Bomberman
 import Data.Aeson
 import Data.Text (Text)
+import Data.Time.Clock (getCurrentTime)
+import Data.Time.Clock.POSIX (utcTimeToPOSIXSeconds)
 import Control.Exception (finally)
 import Control.Monad (forM_, forever, when)
 import Control.Monad.State (execState)
@@ -28,10 +30,10 @@ data ServerState = ServerState {
   requiredPlayers :: Int
 }
 
-newServerState :: Int -> Int -> ServerState
-newServerState nPlayers time = ServerState {
+newServerState :: Int -> Int -> Int -> ServerState
+newServerState nPlayers time seed = ServerState {
   clients = [],
-  game = makeBombermanGame {
+  game = (makeBombermanGame seed) {
     timer = time * 40
   },
   requiredPlayers = nPlayers
@@ -64,7 +66,11 @@ broadcast state = do
 
 main :: Int -> Int -> Int -> IO ()
 main nPlayers timeSeconds port = do
-  state <- newMVar (newServerState nPlayers timeSeconds)
+  time <- getCurrentTime
+  let
+    seed = round $ utcTimeToPOSIXSeconds time
+
+  state <- newMVar (newServerState nPlayers timeSeconds seed)
   _ <- forkIO $ loopGame state
   putStrLn ("Server listening on 127.0.0.1:" <> show port)
   putStrLn $ "Waiting for " <> show nPlayers <> " players..."
