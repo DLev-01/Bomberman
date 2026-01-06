@@ -104,8 +104,6 @@ executable haskell-project
       miso,
       ghcjs-dom,
       jsaddle,
-      jsaddle-warp,
-      http-conduit,
       websockets, 
       network,
       aeson, 
@@ -115,13 +113,6 @@ executable haskell-project
       bytestring,
       random,
       mtl,
-      stm,
-      transformers,
-      wai,
-      wai-middleware-static,
-      wai-app-static,
-      http-types,
-      warp
 
     -- Directories containing source files.
     hs-source-dirs:   app
