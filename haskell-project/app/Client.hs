@@ -413,6 +413,14 @@ viewCanvas model canvasState = do
 
         when (player.state /= Defeated) $ do
           drawImg (sprite, fromIntegral player.position.x, fromIntegral player.position.y, squareSize, squareSize)
+          let 
+             labelX = ogx + fromIntegral player.position.x + (squareSize / 2)
+             labelY = ogy + fromIntegral player.position.y - 8
+          
+          Canvas.font "bold 12px Arial"
+          Canvas.textAlign TextAlignCenter
+          Canvas.fillStyle (Canvas.ColorArg (RGB 255 255 255)) -- white font
+          Canvas.fillText (M.ms $ "P" <> show player.id, labelX, labelY)
 
     drawTimer :: Double -> Double -> Canvas.Canvas ()
     drawTimer x y = do

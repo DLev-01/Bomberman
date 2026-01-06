@@ -94,7 +94,7 @@ application state pending = do
 talk :: Client -> MVar ServerState -> IO ()
 talk client state = forever $ do
   -- sstate <- readMVar state
-  broadcast =<< readMVar state
+  -- broadcast =<< readMVar state
 
   msg <- WS.receiveData client.conn :: IO Text
 
@@ -111,12 +111,24 @@ talk client state = forever $ do
 
 -- game loops in background until termination
 loopGame :: MVar ServerState -> IO ()
-loopGame state = forever $ do
-  s <- readMVar state
-  broadcast s
-  
-  modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game}
+loopGame state = do
+  waitForPlayers
+  putStrLn "Players Complete! Game Started."
 
-  let
-    second = 1000000  -- µs
-  threadDelay (second `div` s.game.ticksPerSec)
+  forever $ do
+    s <- readMVar state
+    broadcast s
+  
+    modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game}
+
+    let
+      second = 1000000  -- µs
+    threadDelay (second `div` s.game.ticksPerSec)
+  where
+    waitForPlayers = do
+       s <- readMVar state
+       if length s.clients >= 2
+         then return ()
+         else do
+           threadDelay 1000000 -- wait 1 second and check again
+           waitForPlayers
