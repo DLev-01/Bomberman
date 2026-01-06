@@ -235,7 +235,7 @@ initModel =
     }
 
 data Msg
-  = MsgGetTime
+  = MsgGetTime 
   | MsgSetTime Double
   | MsgKeyEvent IntSet
   | MsgServerUpdate ServerMessage

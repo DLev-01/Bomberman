@@ -236,7 +236,7 @@ spawnPlayer bid = do
             y = -1
           },
           speed = 8,
-          maxBombs = 2,
+          maxBombs = 1,
           bombRange = 1
           }
       modify $ \game -> game {players = game.players <> [player]}
@@ -481,7 +481,7 @@ explodeCells bomb cells = do
           duration = game.ticksPerSec
         }
 
-        pupChance = 1
+        pupChance = 0.1
 
       case (game.grid.objs !! r) !! c of
         HardBlock -> pure ()

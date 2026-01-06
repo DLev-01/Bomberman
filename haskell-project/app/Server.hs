@@ -14,7 +14,6 @@ import Control.Monad (forM_, forever, when)
 import Control.Monad.State (execState)
 import Control.Concurrent (MVar, newMVar, modifyMVar_, readMVar, threadDelay, forkIO)
 import qualified Network.WebSockets as WS
-import GHC.IO (noDuplicate)
 
 type Id = Int
 
@@ -99,20 +98,14 @@ application state pending = do
 
 talk :: Client -> MVar ServerState -> IO ()
 talk client state = forever $ do
-  -- sstate <- readMVar state
-  -- broadcast =<< readMVar state
-
   msg <- WS.receiveData client.conn :: IO Text
 
-  let 
-    pid = client.cid
-
   case msg of
-    "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid North) s.game}
-    "A"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid West) s.game}
-    "S"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid South) s.game}
-    "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer pid East) s.game}
-    "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb pid) s.game}
+    "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid North) s.game}
+    "A"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid West) s.game}
+    "S"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid South) s.game}
+    "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid East) s.game}
+    "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb client.cid) s.game}
     _      -> putStrLn $ "Unknown action received: " ++ show msg
 
 -- game loops in background until termination
@@ -127,14 +120,12 @@ loopGame state = do
   
     modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game}
 
-    let
-      second = 1000000  -- µs
     threadDelay (second `div` s.game.ticksPerSec)
   where
+    second = 1000000  -- µs
+
     waitForPlayers = do
-       s <- readMVar state
-       if length s.clients >= s.requiredPlayers
-         then return ()
-         else do
-           threadDelay 1000000 -- wait 1 second and check again
-           waitForPlayers
+      s <- readMVar state
+      when (length s.clients < s.requiredPlayers) $ do
+        threadDelay second -- wait 1 second and check again
+        waitForPlayers

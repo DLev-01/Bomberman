@@ -6,7 +6,7 @@
 
 module Client where
 
-import Bomberman
+import Common
 import Data.List (find)
 import Control.Monad (when, forever)
 

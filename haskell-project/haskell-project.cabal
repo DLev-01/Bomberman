@@ -124,7 +124,8 @@ executable haskell-project
 
     other-modules: 
       Server, 
-      Client
+      Client,
+      Common
 
 test-suite server-test
     -- Import common warning flags.
