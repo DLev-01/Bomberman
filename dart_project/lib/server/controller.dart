@@ -85,10 +85,10 @@ class ServerController {
     final bombGrid = BaseGrid(gridRows, gridCols);
 
     final players = [
-      Player(1 * tileSize, 1 * tileSize, 1, 0),
-      Player((gridRows - 2) * tileSize, (gridCols - 2) * tileSize, 1, 1),
-      Player((gridRows - 2) * tileSize, 1 * tileSize, 1, 2),
-      Player(1 * tileSize, (gridCols - 2) * tileSize, 1, 3),
+      Player(1 * tileSize, 1 * tileSize, 1, 1),
+      Player((gridRows - 2) * tileSize, (gridCols - 2) * tileSize, 1, 2),
+      Player((gridRows - 2) * tileSize, 1 * tileSize, 1, 3),
+      Player(1 * tileSize, (gridCols - 2) * tileSize, 1, 4),
     ];
 
     for (final p in players) {
@@ -149,13 +149,16 @@ class ServerController {
       return {
         'bombRange': player.bombRadius,
         'id': player.playerID,
-        'isDefeated': !player.alive,
         'facing': player.facing.name,
         'maxBombs': player.bombLimit,
         'position': {'x': player.posY, 'y': player.posX},
         'targetPos': {'x': player.targetY, 'y': player.targetX},
         'speed': player.v,
-        'state': player.isMoving ? "Moving" : "Idle",
+        'state': !player.alive
+            ? "Defeated"
+            : player.isMoving
+            ? "Moving"
+            : "Idle",
       };
     }).toList();
 
@@ -204,17 +207,17 @@ class ServerController {
     }
 
     final state = {
-      'bombs': bombs,
-      'cellSize': tileSize,
-      'explosions': explosions,
-      'grid': {'cols': gridCols, 'rows': gridRows, 'objs': objs},
       'isGameDone': model.isGameDone,
+      'cellSize': tileSize,
+      'grid': {'cols': gridCols, 'rows': gridRows, 'objs': objs},
       'players': players,
+      'bombs': bombs,
+      'explosions': explosions,
       'ticksPerSec': 1,
       'timer': model.ticks,
     };
 
-    socket.add(jsonEncode({'game': state, 'pid': pid}));
+    socket.add(jsonEncode({'game': state, 'pid': pid + 1}));
   }
 
   String _powerupType(Powerup p) {

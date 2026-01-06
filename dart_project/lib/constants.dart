@@ -4,25 +4,25 @@ const int tileSize = 32;
 const int fps = 40;
 
 const Map<int, Map<String, List<String>>> playerAnimationFrames = {
-  0: {
+  1: {
     'front': ['p1_front.png', 'p1_front1.png', 'p1_front2.png'],
     'back': ['p1_back.png', 'p1_back1.png', 'p1_back2.png'],
     'left': ['p1_left.png', 'p1_left1.png', 'p1_left2.png'],
     'right': ['p1_right.png', 'p1_right1.png', 'p1_right2.png'],
   },
-  1: {
+  2: {
     'front': ['p2_front.png', 'p2_front1.png', 'p2_front2.png'],
     'back': ['p2_back.png', 'p2_back1.png', 'p2_back2.png'],
     'left': ['p2_left.png', 'p2_left1.png', 'p2_left2.png'],
     'right': ['p2_right.png', 'p2_right1.png', 'p2_right2.png'],
   },
-  2: {
+  3: {
     'front': ['p3_front.png', 'p3_front1.png', 'p3_front2.png'],
     'back': ['p3_back.png', 'p3_back1.png', 'p3_back2.png'],
     'left': ['p3_left.png', 'p3_left1.png', 'p3_left2.png'],
     'right': ['p3_right.png', 'p3_right1.png', 'p3_right2.png'],
   },
-  3: {
+  4: {
     'front': ['p4_front.png', 'p4_front1.png', 'p4_front2.png'],
     'back': ['p4_back.png', 'p4_back1.png', 'p4_back2.png'],
     'left': ['p4_left.png', 'p4_left1.png', 'p4_left2.png'],

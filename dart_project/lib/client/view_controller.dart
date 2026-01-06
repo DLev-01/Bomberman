@@ -121,7 +121,7 @@ class BomberController implements ViewObserver {
 
   void _syncPlayers(List<dynamic> playersData, bool isGameOver, int pid) {
     final players = playersData.cast<Map<String, dynamic>>();
-    final isDraw = !players.any((p) => p['isDefeated']);
+    final isDraw = !players.any((p) => p['state'] == "Defeated");
 
     int winnerID = -1;
 
@@ -162,26 +162,25 @@ class BomberController implements ViewObserver {
           getPlayerSpriteOrientation(currFacing),
           prevFacing != currFacing,
           curr['state'] == "Moving",
-          !curr['isDefeated'],
+          curr['state'] != "Defeated",
         );
         if (isGameOver && curr['id'] == pid && !didPlayEndSound) {
           if (isDraw) {
             playDrawAudio();
           } else {
-            if (curr['isDefeated']) {}
-            curr['isDefeated'] ? playLoseAudio() : playWinAudio();
+            curr['state'] == "Defeated" ? playLoseAudio() : playWinAudio();
           }
           didPlayEndSound = true;
         }
 
         if (isGameOver) {
-          if (!isDraw && !curr['isDefeated']) {
+          if (!isDraw && !(curr['state'] == "Defeated")) {
             winnerID = curr['id'];
           }
         }
 
-        if (prev['isDefeated'] as bool != curr['isDefeated'] as bool &&
-            curr['isDefeated']) {
+        if (prev['state'] as String != curr['state'] as String &&
+            curr['state'] == "Defeated") {
           playDeadPlayerAudio();
         }
 
@@ -203,7 +202,7 @@ class BomberController implements ViewObserver {
       } else if (winnerID == pid) {
         _view.renderWinMsg();
       } else {
-        _view.renderLoseMsg(winnerID + 1);
+        _view.renderLoseMsg(winnerID);
       }
     }
 
