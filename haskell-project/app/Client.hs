@@ -292,6 +292,13 @@ update (MsgServerUpdate message) = do
   when (length model.game.explosions < length message.gameState.explosions) $ do
     playSound ("Explosion" <> show (message.gameState.timer `mod` 3) <> ".wav")
   
+  forM_ model.game.players $ \oldP -> do
+    case find (\p -> p.id == oldP.id) message.gameState.players of
+      Just newP -> do
+         when (oldP.state /= Defeated && newP.state == Defeated && newP.id /= model.pid) $ do
+             playSound ("Dead" <> show (message.gameState.timer `mod` 3) <> ".wav")
+      Nothing -> pure ()
+  
   case find (\b -> b.id == model.pid) model.game.players of
     Nothing -> pure ()
     Just player -> do
@@ -307,7 +314,7 @@ update (MsgServerUpdate message) = do
             else if all (\p -> p.state == Defeated) message.gameState.players then do
               playSound "Draw0.wav"
             else do
-              playSound ("Lose" <> show (message.gameState.timer `mod` 3) <> ".wav")
+              playSound "Lose.wav"
 
   M.modify $ \model' -> model' { pid = message.bid, game = message.gameState }
 ---
