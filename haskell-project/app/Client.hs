@@ -134,13 +134,32 @@ instance JSaddle.ToJSVal PlayerSprites where
       , st.back
       )
 
+data ExplosionSprites = ExplosionSprites
+  { base :: AnimationFrames
+  , x :: AnimationFrames
+  , y :: AnimationFrames
+  }
+
+instance JSaddle.FromJSVal ExplosionSprites where
+  fromJSVal v = do
+    (b,x,y) <- JSaddle.fromJSValUnchecked v
+    pure $ Just $ ExplosionSprites b x y
+
+instance JSaddle.ToJSVal ExplosionSprites where
+  toJSVal st =
+    JSaddle.toJSVal
+      ( st.base
+      , st.x
+      , st.y
+      )
+
 data CanvasState = CanvasState
   { player1 :: PlayerSprites
   , player2 :: PlayerSprites
   , player3 :: PlayerSprites
   , player4 :: PlayerSprites
   , bomb :: AnimationFrames
-  , explosion :: M.Image
+  , explosion :: ExplosionSprites
   , floorBlock :: M.Image
   , hardBlock :: M.Image
   , softBlock :: M.Image
@@ -184,12 +203,19 @@ initCanvas _ = JSaddle.liftJSM $ do
       right <- traverse (M.newImage . M.ms) [ "assets/images/p" <> show (n :: Int) <> "_right" <> suffix <> ".png" | suffix <- ["","1","2"]]
       back <- traverse (M.newImage . M.ms) [ "assets/images/p" <> show (n :: Int) <> "_back" <> suffix <> ".png" | suffix <- ["","1","2"]]
       pure PlayerSprites {front, left, right, back}
+    
+    loadES = do
+      base <- traverse (M.newImage . M.ms) [ "assets/images/explosion_base" <> show (i::Int) <> ".png" | i <- [0..6]]
+      x <- traverse (M.newImage . M.ms) [ "assets/images/explosion_x" <> show (i::Int) <> ".png" | i <- [0..6]]
+      y <- traverse (M.newImage . M.ms) [ "assets/images/explosion_y" <> show (i::Int) <> ".png" | i <- [0..6]]
+      pure ExplosionSprites {base, x, y}
+  
   player1 <- loadPS 1
   player2 <- loadPS 2
   player3 <- loadPS 3
   player4 <- loadPS 4
   bomb <- traverse (M.newImage . M.ms) ["assets/images/bomb" <> show (i :: Int) <> ".png" | i <- [1..3]]
-  explosion <- M.newImage "assets/images/explosion.png"
+  explosion <- loadES
   floorBlock <- M.newImage "assets/images/floor_block.png"
   hardBlock <- M.newImage "assets/images/hard_block.png"
   softBlock <- M.newImage "assets/images/s_wall.png"
@@ -400,9 +426,19 @@ viewCanvas model canvasState = do
       forM_ model.game.explosions $ \explosion -> do
         let
           (r,c) = explosion.cell
+          (br,bc) = explosion.ogBomb
           x = fromIntegral c * squareSize
           y = fromIntegral r * squareSize
-        drawImg(canvasState.explosion, x, y, squareSize, squareSize)
+
+          frames
+            | (r,c) == (br,bc) = canvasState.explosion.base
+            | r == br = canvasState.explosion.x
+            | c == bc = canvasState.explosion.y
+            | otherwise = canvasState.explosion.base
+          
+          sprite = frames !! min ((explosion.duration * length frames)`div` model.game.ticksPerSec) (length frames - 1)
+
+        drawImg(sprite, x, y, squareSize, squareSize)
 
       -- Draw Players (last drew)
       forM_ model.game.players $ \player -> do
