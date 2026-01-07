@@ -119,7 +119,7 @@ class Explosion implements Block {
 
   @override
   bool onEnter(Player player) {
-    player.die();
+    player.takeDmg();
     return true;
   }
 

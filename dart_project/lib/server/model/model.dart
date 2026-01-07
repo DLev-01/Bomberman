@@ -64,7 +64,7 @@ class BomberModel {
   void _checkPlayerDeath(Player player) {
     for (Cell cell in player.currCollidingCells) {
       if (bombGrid.getBlockAt(cell.first, cell.second) is Explosion) {
-        player.die();
+        player.takeDmg();
       }
     }
   }
