@@ -67,7 +67,7 @@ class BombermanView {
               : "0$mins:$secs"
         : mins >= 10
         ? "$mins:0$secs"
-        : "0$mins:$secs";
+        : "0$mins:0$secs";
 
     final textPaint = TextPaint(
       style: TextStyle(
