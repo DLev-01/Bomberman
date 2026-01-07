@@ -140,7 +140,7 @@ class Player {
     return false;
   }
 
-  void die() {
+  void takeDmg() {
     _hp--;
     if (_hp <= 0) {
       _alive = false;
