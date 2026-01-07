@@ -35,6 +35,7 @@ dart run .\lib\client\client_launcher.dart <ip> <port>
 > **Disclaimer:** If multiple clients are to be run on a single device using this method, launch them sequentially. Running multiple clients simultaneously in debug mode may cause race conditions during app building, leading to errors in asset loading.
 
 **Method 2: Build and Run Executable (Recommended)**
+
 First, build the application
 ```bash
 flutter build windows -t lib/client/client_main.dart
