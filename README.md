@@ -79,17 +79,10 @@ All components are completed up to **Phase 4**:
 
 ## Team Members
 
-| Name                  | Option  | 
-|-----------------------|---------|
-| Dean Robin Alcancia   |      |
-| Hedelito Dollison     |      |
-| Levie Dianito         | 5       |
-| Ivan Ahron Junio      | 3       |
-
-
-## Video Link
-
-(Option 5) https://drive.google.com/file/d/1HMR9oTGK37y_cb7SSifhw-ZjmNCc5Mdx/view?usp=sharing
-
-(Option 3)
+| Name                  | Option  | Live Demo Link |
+|-----------------------|---------|--------------------|
+| Dean Robin Alcancia    |      |                      |
+| Hedelito Dollison      |      |                      |
+| Levie Dianito          | 5       | [Demo 5](https://drive.google.com/file/d/1HMR9oTGK37y_cb7SSifhw-ZjmNCc5Mdx/view?usp=sharing)|
+| Ivan Ahron Junio       | 3       | [Demo 3](https://drive.google.com/file/d/1H65OyEASA2dKzOhN9ad0hyBzsVJ48lLZ/view?usp=drive_link)|
 
