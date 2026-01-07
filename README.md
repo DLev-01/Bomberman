@@ -49,6 +49,8 @@ Then run the built executable app
 build\windows\x64\runner\Release\bomberman.exe <ip> <port>
 ```
 
+> **Extra Note:** Building the Windows client (for both methods) requires Windows Developer Mode (symlink support).
+
 ### :hammer_and_wrench: Haskell Setup
 From the root of the project, navigate to the Haskell directory:
 
