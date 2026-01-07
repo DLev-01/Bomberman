@@ -151,7 +151,7 @@ instance FromJSON BombermanGame where
     explosions  <- v .: "explosions"
     ticksPerSec <- v .: "ticksPerSec"
     timer       <- v .: "timer"
-    let rng = mkStdGen 0 
+    let rng = makeEmptyBombermanGame.rng 
     return BombermanGame
       { isGameDone = isGameDone
       , cellSize = cellSize

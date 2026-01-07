@@ -31,9 +31,10 @@ connMVar = unsafePerformIO newEmptyMVar
 
 main :: String -> Int -> IO ()
 main ip port = do
+  putStrLn $ "Connecting to server (port: " <> show port <> ")..."
   liftIO $ void $ forkIO $ do
     withSocketsDo $ WS.runClient ip port "/" $ \conn -> do
-      putStrLn "Connected to Server!"
+      putStrLn "Connected to server!"
       putMVar connMVar conn
       
       let 

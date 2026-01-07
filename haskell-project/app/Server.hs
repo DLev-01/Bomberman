@@ -24,10 +24,13 @@ data Client = Client {
   conn :: WS.Connection
 }
 
+type Event = (Client, ClientAction)
+
 data ServerState = ServerState {
   clients :: [Client],
   game :: BombermanGame,
-  requiredPlayers :: Int
+  requiredPlayers :: Int,
+  eventQueue :: [Event]
 }
 
 newServerState :: Int -> Int -> Int -> ServerState
@@ -36,7 +39,8 @@ newServerState nPlayers time seed = ServerState {
   game = initGame' {
     timer = time * initGame'.ticksPerSec
   },
-  requiredPlayers = nPlayers
+  requiredPlayers = nPlayers,
+  eventQueue = []
 }
   where
     initGame' = initGame seed
@@ -74,9 +78,9 @@ main nPlayers timeSeconds port = do
 
   state <- newMVar (newServerState nPlayers timeSeconds seed)
   _ <- forkIO $ loopGame state
-  putStrLn ("Server listening on 127.0.0.1:" <> show port)
+  putStrLn ("Server listening on 0.0.0.0:" <> show port)
   putStrLn $ "Waiting for " <> show nPlayers <> " players..."
-  WS.runServer "127.0.0.1" port $ application state
+  WS.runServer "0.0.0.0" port $ application state
 
 application :: MVar ServerState -> WS.ServerApp
 application state pending = do
@@ -109,11 +113,7 @@ talk client state = forever $ do
   msg <- WS.receiveData client.conn
 
   case txt2ClientAction msg of
-    Just GoUp     -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid North) s.game}
-    Just GoLeft   -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid West) s.game}
-    Just GoDown   -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid South) s.game}
-    Just GoRight  -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid East) s.game}
-    Just FireBomb -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb client.cid) s.game}
+    Just action -> modifyMVar_ state $ \s -> pure s {eventQueue = s.eventQueue <> [(client, action)]}
     _      -> putStrLn $ "Unknown action received: " ++ show msg
   
 -- game loops in background until termination
@@ -126,7 +126,16 @@ loopGame state = do
     s <- readMVar state
     broadcast s
   
-    modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game}
+    -- process all client events
+    forM_ s.eventQueue $ \(client, action) -> do
+      case action of
+        GoUp -> modifyMVar_ state $ \s' -> pure s' {game = execState (movePlayer client.cid North) s'.game}
+        GoDown -> modifyMVar_ state $ \s' -> pure s' {game = execState (movePlayer client.cid South) s'.game}
+        GoLeft -> modifyMVar_ state $ \s' -> pure s' {game = execState (movePlayer client.cid West) s'.game}
+        GoRight -> modifyMVar_ state $ \s' -> pure s' {game = execState (movePlayer client.cid East) s'.game}
+        FireBomb -> modifyMVar_ state $ \s' -> pure s' {game = execState (spawnBomb client.cid) s'.game}
+
+    modifyMVar_ state $ \s' -> pure s' {game = execState update s'.game, eventQueue = []}
 
     threadDelay (second `div` s.game.ticksPerSec)
   where

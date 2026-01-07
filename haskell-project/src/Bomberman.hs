@@ -308,7 +308,7 @@ spawnBomb bid = do
             owner = bomber.id,
             cell = (r,c),
             range = bomber.bombRange,
-            fuse = game.ticksPerSec
+            fuse = game.ticksPerSec * 3
           }
 
         bombs <- gets (.bombs)
