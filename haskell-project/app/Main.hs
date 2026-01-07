@@ -33,5 +33,5 @@ main = do
 
     _ -> do
       putStrLn "Usage:"
-      putStrLn "  Server: <players 2-4> <time 30-600> --host <port>"
+      putStrLn "  Server: -- <players 2-4> <time 30-600> --host <port>"
       putStrLn "  Client: PORT=<client port> -- <ip> <server port>"

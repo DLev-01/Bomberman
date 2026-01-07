@@ -6,8 +6,10 @@
 
 module Main where
 
+import Common
 import View
 import Bomberman
+
 import Control.Monad (when)
 import Control.Monad.State (execState)
 import Data.Time.Clock (getCurrentTime)
@@ -21,8 +23,8 @@ main = do
   let
     seed = round $ utcTimeToPOSIXSeconds time
     
-    initGame = (makeBombermanGame seed) {timer = 69420}
-    initModel' = initModel {game = execState (spawnPlayer 1) initGame}
+    initGame' = (initGame seed) {timer = 69420}
+    initModel' = initModel {game = execState (spawnPlayer 1) initGame'}
     initModel'' = initModel' {game = execState (spawnPlayer 2) initModel'.game}
 
     app =

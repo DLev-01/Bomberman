@@ -36,8 +36,6 @@ main app = do
   putStrLn "Starting game..."
   M.run $ M.startApp app
 
-type Id = Int
-
 data Model = Model
   { pid :: Id     -- player id
   , game :: BombermanGame
@@ -50,7 +48,7 @@ initModel :: Model
 initModel =
   Model
     { pid  = -1
-    , game = makeBombermanGame 0
+    , game = makeEmptyBombermanGame
     , time = 0
     , lastMilli = 0
     , intSet = empty

@@ -19,8 +19,6 @@ import Control.Concurrent (MVar, newMVar, modifyMVar_, readMVar, threadDelay, fo
 
 import qualified Network.WebSockets as WS
 
-type Id = Int
-
 data Client = Client {
   cid :: Id,
   conn :: WS.Connection
@@ -35,13 +33,13 @@ data ServerState = ServerState {
 newServerState :: Int -> Int -> Int -> ServerState
 newServerState nPlayers time seed = ServerState {
   clients = [],
-  game = initGame {
-    timer = time * initGame.ticksPerSec
+  game = initGame' {
+    timer = time * initGame'.ticksPerSec
   },
   requiredPlayers = nPlayers
 }
   where
-    initGame = makeBombermanGame seed
+    initGame' = initGame seed
 
 numClients :: ServerState -> Int
 numClients = length . (.clients)
@@ -66,8 +64,7 @@ broadcast state = do
         { playerID = client.cid
         , gameState = state.game
         }
-      txt = viewData2Txt viewData 
-    WS.sendTextData client.conn txt
+    WS.sendTextData client.conn (encodeViewData viewData)
 
 main :: Int -> Int -> Int -> IO ()
 main nPlayers timeSeconds port = do

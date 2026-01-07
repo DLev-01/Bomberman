@@ -84,7 +84,7 @@ wsSub dispatch = do
     raw <- M.liftIO $ WS.receiveData conn
     -- M.liftIO $ putStrLn $ "Got raw: " <> T.unpack raw 
 
-    case txt2ViewData raw of
+    case decodeViewData raw of
       Just viewData -> 
         dispatch (MsgGetGame (viewData.playerID, viewData.gameState))
       Nothing -> do

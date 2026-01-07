@@ -56,10 +56,12 @@ cd haskell_project
 
 To run the server:
 ```bash
+cabal run . -- <players 2-4> <time 30-600> --host <port>
 ```
 
 To run the client:
 ```bash
+PORT=<client port> cabal run . -- <ip> <server port>
 ```
 
 ---

@@ -5,161 +5,21 @@
 {-# LANGUAGE NoFieldSelectors #-}
 
 module Bomberman (
-  Vec2(..),
-  Direction(..),
-  Grid(..),
-  GridObject(..),
-  PlayerState(..),
-  PowerUp(..),
-  Bomb(..),
-  Explosion(..),
-  Bomberman(..),
-  BombermanGame(..),
-  makeBombermanGame,
+  initGame,
   spawnPlayer,
   update,
   movePlayer,
   spawnBomb
 ) where
 
+import Common
 import Data.List (find)
-import Data.Aeson
-import GHC.Generics (Generic)
-import System.Random (StdGen, mkStdGen, random)
+import System.Random (StdGen,mkStdGen, random)
 import Control.Monad (when)
 import Control.Monad.State (State, state, evalState, get, gets, modify)
 
-type Id = Int
-type Cell = (Int, Int)
-type Tick = Int   -- time unit
-
-data Vec2 = Vec2 { x :: !Int, y :: !Int }
-  deriving (Show, Eq, Generic)
-
-data Direction
-  = North
-  | West
-  | East
-  | South
-  deriving (Show, Eq, Generic)
-
-data Grid = Grid {
-  rows :: !Int,
-  cols :: !Int,
-  objs :: ![[GridObject]]
-} deriving (Show, Eq, Generic)
-
-data GridObject
-  = HardBlock
-  | SoftBlock
-  | Floor
-  | PoweredFloor PowerUp
-  deriving (Show, Eq, Generic)
-
-data PlayerState
-  = Idle
-  | Moving
-  | Defeated
-  deriving (Show, Eq, Generic)
-
-data PowerUp
-  = FireUp
-  | BombUp
-  | SpeedUp
-  deriving (Show, Eq, Generic, Enum, Bounded)
-
-data Bomb = Bomb {
-  owner :: !Id,   -- id of bomberman
-  cell :: Cell,
-  range :: Int,
-  fuse :: Tick    -- remaining time before explosion
-} deriving (Show, Eq, Generic)
-
-data Explosion = Explosion {
-  cell :: Cell,
-  ogBomb :: Cell,   -- cell of triggering bomb
-  duration :: Tick  -- remaining time
-} deriving (Show, Eq, Generic)
-
-data Bomberman = Bomberman {
-  id :: !Id,
-  state :: PlayerState,
-  facing :: Direction,
-  position :: Vec2,   -- anchored top-left of collision box
-  targetPos :: Vec2,
-  speed :: Int,       -- per tick
-  maxBombs :: Int,
-  bombRange :: Int    -- bomb range in tiles
-} deriving (Show, Eq, Generic)
-
-data BombermanGame = BombermanGame {
-  isGameDone :: Bool,
-  cellSize :: Int,
-  grid :: Grid,
-  players :: [Bomberman],
-  bombs :: [Bomb],
-  explosions :: [Explosion],
-  ticksPerSec :: Tick,
-  timer :: Tick,
-  rng :: StdGen
-} deriving (Show, Eq)
-
-instance ToJSON Vec2
-instance ToJSON Direction
-instance ToJSON Grid
-instance ToJSON GridObject
-instance ToJSON PlayerState
-instance ToJSON PowerUp
-instance ToJSON Bomb
-instance ToJSON Explosion
-instance ToJSON Bomberman
-instance ToJSON BombermanGame where
-  toJSON game = object 
-    [ "isGameDone" .= game.isGameDone
-    , "cellSize" .= game.cellSize
-    , "grid" .= game.grid
-    , "players" .= game.players
-    , "bombs" .= game.bombs
-    , "explosions" .= game.explosions
-    , "ticksPerSec" .= game.ticksPerSec
-    , "timer" .= game.timer
-    ] -- excludes rng
-
-instance FromJSON Vec2
-instance FromJSON Direction
-instance FromJSON Grid
-instance FromJSON GridObject
-instance FromJSON PlayerState
-instance FromJSON PowerUp
-instance FromJSON Bomb
-instance FromJSON Explosion
-instance FromJSON Bomberman
-
-instance FromJSON BombermanGame where
-  parseJSON = withObject "BombermanGame" $ \v -> do
-    isGameDone  <- v .: "isGameDone"
-    cellSize    <- v .: "cellSize"
-    grid        <- v .: "grid"
-    players     <- v .: "players"
-    bombs       <- v .: "bombs"
-    explosions  <- v .: "explosions"
-    ticksPerSec <- v .: "ticksPerSec"
-    timer       <- v .: "timer"
-    let rng = mkStdGen 0 
-    return BombermanGame
-      { isGameDone = isGameDone
-      , cellSize = cellSize
-      , grid = grid
-      , players = players
-      , bombs = bombs
-      , explosions = explosions
-      , ticksPerSec = ticksPerSec
-      , timer = timer
-      , rng = rng
-      }
-
-makeBombermanGame :: Int -> BombermanGame
-makeBombermanGame seed = BombermanGame {
+initGame :: Int -> BombermanGame
+initGame seed = BombermanGame {
   isGameDone = False,
   cellSize = cellSize,
   grid = initGrid nROWS nCOLS,
