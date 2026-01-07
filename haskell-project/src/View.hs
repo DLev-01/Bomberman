@@ -295,10 +295,11 @@ viewCanvas model canvasState = do
   Canvas.fillStyle (Canvas.ColorArg (RGB 0 0 0))
   Canvas.fillRect (0, 0, screenWidth, screenHeight)
 
-  drawWorld 0 50
-  drawTimer (screenWidth/2) 0
-  when (model.game.isGameDone && model.game.timer <= 0) $ do
-    drawResult (screenWidth/2) (screenHeight/2)
+  when (model.game.ticksPerSec /= 0) $ do
+    drawWorld 0 50
+    drawTimer (screenWidth/2) 0
+    when (model.game.isGameDone && model.game.timer <= 0) $ do
+      drawResult (screenWidth/2) (screenHeight/2)
 
   where
     drawWorld :: Double -> Double -> Canvas.Canvas ()
@@ -328,7 +329,7 @@ viewCanvas model canvasState = do
           y = fromIntegral r * squareSize
 
           frames = canvasState.bomb
-          sprite = reverse frames !! min ((bomb.fuse * length frames) `div` model.game.ticksPerSec) (length frames-1)
+          sprite = reverse frames !! min ((bomb.fuse * length frames) `div` (model.game.ticksPerSec * 3)) (length frames-1)
         drawImg (sprite, x, y, squareSize, squareSize)
       
       -- Draw Explosions

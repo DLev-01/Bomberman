@@ -78,9 +78,9 @@ main nPlayers timeSeconds port = do
 
   state <- newMVar (newServerState nPlayers timeSeconds seed)
   _ <- forkIO $ loopGame state
-  putStrLn ("Server listening on 0.0.0.0:" <> show port)
+  putStrLn ("Server listening on 127.0.0.1:" <> show port)
   putStrLn $ "Waiting for " <> show nPlayers <> " players..."
-  WS.runServer "0.0.0.0" port $ application state
+  WS.runServer "127.0.0.1" port $ application state
 
 application :: MVar ServerState -> WS.ServerApp
 application state pending = do

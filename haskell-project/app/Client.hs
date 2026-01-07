@@ -50,10 +50,9 @@ main ip port = do
         }
 
 sendClientAction :: ClientAction -> M.Transition Model Msg
-sendClientAction action = M.io $ M.liftIO $ do
+sendClientAction action = M.io_ $ M.liftIO $ do
   conn <- readMVar connMVar
   WS.sendTextData conn (clientAction2Txt action)
-  pure MsgNoOp
 
 -- extend View's update
 update :: Msg -> M.Transition Model Msg
