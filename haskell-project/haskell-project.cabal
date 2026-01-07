@@ -79,7 +79,8 @@ library
       text,
       miso,
       jsaddle,
-      containers
+      containers,
+      bytestring
 
     -- Directories containing source files.
     hs-source-dirs:   src
@@ -107,16 +108,10 @@ executable haskell-project
       base ^>=4.21.0.0,
       haskell-project,
       miso,
-      ghcjs-dom,
       jsaddle,
       websockets, 
       network,
-      aeson, 
-      text, 
-      stm, 
       containers,
-      bytestring,
-      random,
       mtl,
       time
 

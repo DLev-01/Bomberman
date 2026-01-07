@@ -6,15 +6,17 @@
 
 module Server where
 
+import Common
 import Bomberman
-import Data.Aeson
-import Data.Text (Text)
+
 import Data.Time.Clock (getCurrentTime)
 import Data.Time.Clock.POSIX (utcTimeToPOSIXSeconds)
+
 import Control.Exception (finally)
 import Control.Monad (forM_, forever, when)
 import Control.Monad.State (execState)
 import Control.Concurrent (MVar, newMVar, modifyMVar_, readMVar, threadDelay, forkIO)
+
 import qualified Network.WebSockets as WS
 
 type Id = Int
@@ -60,11 +62,12 @@ broadcast :: ServerState -> IO ()
 broadcast state = do
   forM_ state.clients $ \client -> do
     let 
-      message = object 
-        ["pid" .= client.cid
-        , "game" .= state.game
-        ]
-    WS.sendTextData client.conn (encode message)
+      viewData = ViewData
+        { playerID = client.cid
+        , gameState = state.game
+        }
+      txt = viewData2Txt viewData 
+    WS.sendTextData client.conn txt
 
 main :: Int -> Int -> Int -> IO ()
 main nPlayers timeSeconds port = do
@@ -106,16 +109,16 @@ application state pending = do
 
 talk :: Client -> MVar ServerState -> IO ()
 talk client state = forever $ do
-  msg <- WS.receiveData client.conn :: IO Text
+  msg <- WS.receiveData client.conn
 
-  case msg of
-    "W"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid North) s.game}
-    "A"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid West) s.game}
-    "S"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid South) s.game}
-    "D"    -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid East) s.game}
-    "BOMB" -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb client.cid) s.game}
+  case txt2ClientAction msg of
+    Just GoUp     -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid North) s.game}
+    Just GoLeft   -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid West) s.game}
+    Just GoDown   -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid South) s.game}
+    Just GoRight  -> modifyMVar_ state $ \s -> pure s {game = execState (movePlayer client.cid East) s.game}
+    Just FireBomb -> modifyMVar_ state $ \s -> pure s {game = execState (spawnBomb client.cid) s.game}
     _      -> putStrLn $ "Unknown action received: " ++ show msg
-
+  
 -- game loops in background until termination
 loopGame :: MVar ServerState -> IO ()
 loopGame state = do

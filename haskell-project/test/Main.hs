@@ -27,30 +27,43 @@ main = do
 
     app =
       (M.component (initModel'') Main.update view)
-        { M.initialAction = Just MsgNoOp
+        { M.initialAction = Just MsgGetTime
         , M.subs = [M.keyboardSub MsgKeyEvent]
         }
   View.main app
 
 update :: Msg -> M.Transition Model Msg
-update (MsgKeyEvent intSet) = do
-  View.update (MsgKeyEvent intSet)
+update (MsgSetTime milli) = do
+  model <- M.get
   let
-    keyPressed = (flip IntSet.member) intSet
-  if keyPressed 38 || keyPressed 87 then do
-    M.modify $ \model -> model {game = execState (movePlayer 1 North) model.game}
-  else if keyPressed 40 || keyPressed 83 then do
-    M.modify $ \model -> model {game = execState (movePlayer 1 South) model.game}
-  else if keyPressed 37 || keyPressed 65 then do
-    M.modify $ \model -> model {game = execState (movePlayer 1 West) model.game}
-  else if keyPressed 39 || keyPressed 68 then do
-    M.modify $ \model -> model {game = execState (movePlayer 1 East) model.game}
-  else do
-    pure ()
-
-  when (keyPressed 32) $ do
-    M.modify $ \model -> model {game = execState (spawnBomb 1) model.game}
+    second = 1000 -- ms
+    lastMilli = model.lastMilli
+    diff = if milli >= lastMilli then milli - lastMilli else second - lastMilli + milli
   
-  when (keyPressed 13) $ do
-    M.modify $ \model -> model {game = execState (Bomberman.update) model.game}
+    keyPressed = (flip IntSet.member) model.intSet
+  
+  -- update every tick
+  if (diff * fromIntegral model.game.ticksPerSec >= second) then do
+    if keyPressed 38 || keyPressed 87 then do
+      M.modify $ \model' -> model' {game = execState (movePlayer 1 North) model'.game}
+    else if keyPressed 40 || keyPressed 83 then do
+      M.modify $ \model' -> model' {game = execState (movePlayer 1 South) model'.game}
+    else if keyPressed 37 || keyPressed 65 then do
+      M.modify $ \model' -> model' {game = execState (movePlayer 1 West) model'.game}
+    else if keyPressed 39 || keyPressed 68 then do
+      M.modify $ \model' -> model' {game = execState (movePlayer 1 East) model'.game}
+    else do
+      pure ()
+
+    when (keyPressed 32) $ do
+      M.modify $ \model' -> model' {game = execState (spawnBomb 1) model'.game}
+
+    -- update game    
+    model' <- M.get
+    View.update (MsgGetGame (model.pid, execState (Bomberman.update) model'.game))
+    
+    -- update lastMilli only every tick
+    View.update (MsgSetTime milli)
+  else do
+    M.issue MsgGetTime
 update msg = View.update msg

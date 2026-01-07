@@ -41,6 +41,8 @@ type Id = Int
 data Model = Model
   { pid :: Id     -- player id
   , game :: BombermanGame
+  , time :: Double
+  , lastMilli :: Double
   , intSet :: IntSet
   } deriving (Show, Eq)
 
@@ -49,11 +51,15 @@ initModel =
   Model
     { pid  = -1
     , game = makeBombermanGame 0
+    , time = 0
+    , lastMilli = 0
     , intSet = empty
     }
 
 data Msg
   = MsgNoOp
+  | MsgGetTime
+  | MsgSetTime Double
   | MsgGetGame (Id, BombermanGame)
   | MsgKeyEvent IntSet
   deriving (Show, Eq)
@@ -62,6 +68,26 @@ update :: Msg -> M.Transition Model Msg
 ---
 update MsgNoOp = pure ()
 ---
+update MsgGetTime = do
+  M.io $ do
+    date <- M.newDate
+    milli <- M.getMilliseconds date
+    pure $ MsgSetTime milli
+---
+update (MsgSetTime milli) = do
+  model <- M.get
+  let
+    lastMilli = model.lastMilli
+    diff = if milli >= lastMilli then milli - lastMilli else 1000 - lastMilli + milli
+
+  M.put $
+    model
+      { time = model.time + diff
+      , lastMilli = milli
+      }
+  
+  M.issue MsgGetTime
+---
 update (MsgGetGame (pid, game)) = do
   model <- M.get
   M.modify $ \model' -> model' {pid = pid, game = game}
@@ -69,9 +95,7 @@ update (MsgGetGame (pid, game)) = do
   playSounds model model'
 ---
 update (MsgKeyEvent intSet) = do
-  model <- M.get
-  when (intSet /= model.intSet) $ do
-    M.modify $ \model' -> model' {intSet = intSet}
+  M.modify $ \model -> model {intSet = intSet}
 
 playSound :: String -> M.Transition Model Msg
 playSound filename = M.io $ do

@@ -9,13 +9,8 @@ module Client where
 import Common
 import View
 
-import Data.Aeson
 import Data.Functor (void)
-import Data.Text (Text)
 import qualified Data.IntSet as IntSet
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
-import qualified Data.ByteString.Lazy as BL
 
 -- import Debug.Trace (trace)
 
@@ -49,68 +44,49 @@ main ip port = do
   where
     app =
       (M.component initModel Client.update view)
-        { M.initialAction = Just MsgNoOp
+        { M.initialAction = Just MsgGetTime
         , M.subs = [M.keyboardSub MsgKeyEvent, wsSub]
         }
 
+sendClientAction :: ClientAction -> M.Transition Model Msg
+sendClientAction action = M.io $ M.liftIO $ do
+  conn <- readMVar connMVar
+  WS.sendTextData conn (clientAction2Txt action)
+  pure MsgNoOp
+
+-- extend View's update
 update :: Msg -> M.Transition Model Msg
 update (MsgKeyEvent intSet) = do
+  let
+    keyPressed = (flip IntSet.member) intSet
+
+  if keyPressed 38 || keyPressed 87 then do
+    sendClientAction GoUp
+  else if keyPressed 40 || keyPressed 83 then do
+    sendClientAction GoDown
+  else if keyPressed 37 || keyPressed 65 then do
+    sendClientAction GoLeft
+  else if keyPressed 39 || keyPressed 68 then do
+    sendClientAction GoRight
+  else do
+    pure ()
+
+  when (keyPressed 32) $ do
+    sendClientAction FireBomb
+  
   View.update (MsgKeyEvent intSet)
-  model <- M.get
-  M.io $ M.liftIO $ do  -- extend update
-    conn <- readMVar connMVar
-    let
-      keyPressed = (flip IntSet.member) model.intSet
-
-      sendTxt :: T.Text -> IO ()
-      sendTxt = WS.sendTextData conn
-    
-    if keyPressed 38 || keyPressed 87 then do
-      sendTxt "W"
-    else if keyPressed 40 || keyPressed 83 then do
-      sendTxt "S"
-    else if keyPressed 37 || keyPressed 65 then do
-      sendTxt "A"
-    else if keyPressed 39 || keyPressed 68 then do
-      sendTxt "D"
-    else do
-      pure ()
-
-    when (keyPressed 32) $ do
-      sendTxt "BOMB"
-    
-    pure MsgNoOp
 update msg = View.update msg
-
-data ServerMessage = ServerMessage
-  { bid :: Id
-  , gameState :: BombermanGame
-  } deriving (Show, Eq)
-
-instance FromJSON ServerMessage where
-  parseJSON = withObject "ServerMessage" $ \v -> do
-    bid <- v .: "pid"
-    gameState <- v .: "game"
-    return ServerMessage
-      { bid = bid
-      , gameState = gameState
-      } 
-
-textToViewData :: Text -> Maybe ServerMessage
-textToViewData = decode . BL.fromStrict . TE.encodeUtf8
 
 wsSub :: M.Sub Msg
 wsSub dispatch = do
-  dispatch MsgNoOp 
-
   JSaddle.liftJSM $ forever $ do
     conn <- M.liftIO $ readMVar connMVar
     raw <- M.liftIO $ WS.receiveData conn
     -- M.liftIO $ putStrLn $ "Got raw: " <> T.unpack raw 
 
-    case textToViewData raw of
-      Just smsg -> 
-        dispatch (MsgGetGame (smsg.bid, smsg.gameState))
+    case txt2ViewData raw of
+      Just viewData -> 
+        dispatch (MsgGetGame (viewData.playerID, viewData.gameState))
       Nothing -> do
         M.liftIO $ putStrLn "ERROR: Failed to decode server message"
         dispatch MsgNoOp
