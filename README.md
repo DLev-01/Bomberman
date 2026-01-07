@@ -21,12 +21,14 @@ From the root of the project, navigate to the Dart directory:
 ```bash
 cd dart_project
 ```
+
 To run the server:
 ```bash
 dart run .\lib\server\server_main.dart <players(2-4)> <time(30-600)> --host <port>
 ```
 
 To run the client:
+
 **Method 1: Run via Dart (Debug Mode)**
 ```bash
 dart run .\lib\client\client_launcher.dart <ip> <port>
@@ -43,6 +45,21 @@ flutter build windows -t lib/client/client_main.dart
 Then run the built executable app
 ```bash
 build\windows\x64\runner\Release\bomberman.exe <ip> <port>
+```
+
+### :hammer_and_wrench: Haskell Setup
+From the root of the project, navigate to the Haskell directory:
+
+```bash
+cd haskell_project
+```
+
+To run the server:
+```bash
+```
+
+To run the client:
+```bash
 ```
 
 ---
