@@ -83,7 +83,7 @@ All components are completed up to **Phase 4**:
 
 | Name                  | Option  | Live Demo Link |
 |-----------------------|---------|--------------------|
-| Dean Robin Alcancia    |      |                      |
+| Dean Robin Alcancia    | 1      | [Demo 1](https://drive.google.com/file/d/1k7F1X6xWojC1dG2PqVUnMmZ4w1kcUAa5/view?usp=sharing)|
 | Hedelito Dollison      |      |                      |
 | Levie Dianito          | 5       | [Demo 5](https://drive.google.com/file/d/1HMR9oTGK37y_cb7SSifhw-ZjmNCc5Mdx/view?usp=sharing)|
 | Ivan Ahron Junio       | 3       | [Demo 3](https://drive.google.com/file/d/1H65OyEASA2dKzOhN9ad0hyBzsVJ48lLZ/view?usp=drive_link)|
